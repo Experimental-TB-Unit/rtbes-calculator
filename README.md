@@ -40,11 +40,16 @@ for the current source-code and commercial-use notice.
 
 ## Technical verification
 
-Version 1.0.0-rc4 passes 37 deterministic scoring and file-transfer tests plus
-one clinician-facing interface contract test. The
+Version 1.0.0-rc5 passes 36 deterministic scoring and file-transfer tests plus
+four clinician-facing interface contract tests. The
 static build is responsive and contains no image upload, telemetry or central
 patient database. See [`VERIFICATION.md`](VERIFICATION.md) for the exact scope
 and outstanding release checks.
+
+Anonymous usage analytics are prepared but disabled in this package. They
+become available only after an authorised Plausible domain is configured; see
+[`ANALYTICS_SETUP.md`](ANALYTICS_SETUP.md). Until then, no consent dialog is
+shown and no analytics event is sent.
 
 ## Developers
 

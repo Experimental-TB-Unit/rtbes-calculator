@@ -10,18 +10,18 @@ interface QuadrantSelectorProps {
 }
 
 type QuadrantKey = keyof QuadrantData;
-
-const quadrantNames: Record<QuadrantKey, string> = {
-  RS: "Right upper",
-  RI: "Right lower",
-  LS: "Left upper",
-  LI: "Left lower",
-};
-const displayCodes: Record<QuadrantKey, string> = {
+const displayOrder: QuadrantKey[] = ["RS", "LS", "RI", "LI"];
+const shortLabel: Record<QuadrantKey, string> = {
   RS: "RU",
-  RI: "RL",
   LS: "LU",
+  RI: "RL",
   LI: "LL",
+};
+const fullLabel: Record<QuadrantKey, string> = {
+  RS: "Right upper lung zone",
+  LS: "Left upper lung zone",
+  RI: "Right lower lung zone",
+  LI: "Left lower lung zone",
 };
 
 const QuadrantSelector: React.FC<QuadrantSelectorProps> = ({
@@ -47,7 +47,7 @@ const QuadrantSelector: React.FC<QuadrantSelectorProps> = ({
 
   return (
     <div
-      className="flex flex-col items-center w-full max-w-[220px]"
+      className="flex flex-col items-center w-full max-w-[150px]" // Constrain max width but allow full width in flex
       aria-label={`${label}. Select affected quadrants.`}
     >
       <div className="flex items-center justify-center w-full mb-2 relative">
@@ -80,27 +80,24 @@ const QuadrantSelector: React.FC<QuadrantSelectorProps> = ({
         />
       </div>
       <div className="grid grid-cols-2 gap-1 w-full no-print">
-        {(Object.keys(quadrantData) as QuadrantKey[]).map((q) => (
+        {displayOrder.map((q) => (
           <button
             type="button"
             key={q}
-            aria-label={`${label} ${quadrantNames[q]} lung zone`}
+            aria-label={`${label} ${fullLabel[q]}`}
             aria-pressed={quadrantData[q]}
             onClick={() => handleQuadrantClick(q)}
-            className={`min-h-11 text-xs rounded border px-2 py-2 ${quadrantData[q] ? "bg-slate-200 border-slate-400" : "border-slate-200"}`}
+            className={`text-xs rounded border p-1 ${quadrantData[q] ? "bg-slate-200 border-slate-400" : "border-slate-200"}`}
           >
-            {displayCodes[q]} · {quadrantNames[q]}
+            {shortLabel[q]}
           </button>
         ))}
       </div>
 
-      <p className="mt-2 text-xs text-center text-slate-600">
-        Image left = patient&apos;s right · Image right = patient&apos;s left
-      </p>
-
+      {/* Helper text for non-technical users */}
       <div className="mt-1 h-4">
         <span
-          className={`text-xs font-medium transition-opacity duration-300 ${count > 0 ? "opacity-100" : "opacity-0"} ${selectionColor === "teal" ? "text-teal-700" : "text-indigo-700"}`}
+          className={`text-[10px] font-medium transition-opacity duration-300 ${count > 0 ? "opacity-100" : "opacity-0"} ${selectionColor === "teal" ? "text-teal-600" : "text-indigo-600"}`}
         >
           {count === 4 ? "Diffused" : count > 0 ? "Localized" : ""}
         </span>

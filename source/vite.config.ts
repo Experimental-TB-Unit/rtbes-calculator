@@ -1,6 +1,2 @@
 import { defineConfig } from 'vite';
-export default defineConfig({
-  base: './',
-  server: {allowedHosts: ['terminal.local']},
-  build: {outDir: 'dist-web'},
-});
+export default defineConfig({base: './', build: {outDir: 'dist-web'}});

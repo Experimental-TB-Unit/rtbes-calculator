@@ -11,7 +11,14 @@ import {
   newVisit,
   quadrants,
 } from "./model.ts";
-import type { CaseRecord, Field, Observation, Status, Visit } from "./model.ts";
+import type {
+  CaseRecord,
+  Field,
+  Group,
+  Observation,
+  Status,
+  Visit,
+} from "./model.ts";
 import {
   availableStatuses,
   calculateSeries,
@@ -28,6 +35,14 @@ import {
   templateCase,
 } from "./services/transfer.ts";
 import { loadLocal, saveLocal } from "./services/storage.ts";
+import {
+  analyticsAvailable,
+  clearAnalyticsConsent,
+  getAnalyticsConsent,
+  markCompletionOnce,
+  setAnalyticsConsent as rememberAnalyticsConsent,
+  trackAnalyticsEvent,
+} from "./services/analytics.ts";
 
 const labels: Record<Status, string> = {
   unreviewed: "Not assessed",
@@ -40,11 +55,6 @@ const labels: Record<Status, string> = {
   resolved: "Resolved (0)",
 };
 const clone = <T,>(v: T): T => structuredClone(v);
-function readableError(e: unknown) {
-  if (e instanceof SyntaxError)
-    return "This file could not be read. It may be incomplete or damaged. Nothing was changed.";
-  return e instanceof Error ? e.message : "The operation could not be completed.";
-}
 function extentLabel(f: Field, n: number) {
   if (!n) return "Absent";
   if (f.id.endsWith("LN")) return n === 4 ? "Bilateral (4)" : "Unilateral (2)";
@@ -67,6 +77,12 @@ export default function App() {
   const [lastExport, setLastExport] = useState("Not exported in this session");
   const [pending, setPending] = useState<CaseRecord[] | null>(null);
   const [replacements, setReplacements] = useState<Set<string>>(new Set());
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>(
+    {},
+  );
+  const [analyticsConsent, setAnalyticsConsent] = useState(
+    getAnalyticsConsent,
+  );
   const results = useMemo(
     () => calculateSeries(record.visits),
     [record.visits],
@@ -75,9 +91,6 @@ export default function App() {
   const evaluation = results[index];
   const baseline = index === 0;
   const dirty = inputOnly(record) !== savedInput;
-  const savedOnDevice = records.some(
-    (stored) => stored.id === record.id && inputOnly(stored) === inputOnly(record),
-  );
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (dirty) {
@@ -89,36 +102,31 @@ export default function App() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
   useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const stored = await loadLocal();
-        if (cancelled || stored.length === 0) return;
-        const latest = [...stored].sort((a, b) =>
-          b.modifiedAt.localeCompare(a.modifiedAt),
-        )[0];
-        setRecords(stored);
-        setRecord(clone(latest));
-        setIndex(0);
-        setSavedInput(inputOnly(latest));
-        setNotice(
-          `Loaded ${stored.length} case${stored.length === 1 ? "" : "s"} saved on this device.`,
-        );
-      } catch (e) {
-        if (!cancelled)
-          setNotice(`Could not load cases from this device: ${(e as Error).message}`);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    void loadLocal()
+      .then((saved) => setRecords(saved))
+      .catch(() => {
+        // The calculator remains usable when browser storage is unavailable.
+      });
   }, []);
+  useEffect(() => {
+    if (analyticsAvailable && analyticsConsent === "accepted")
+      void trackAnalyticsEvent("pageview");
+  }, [analyticsConsent]);
+  useEffect(() => {
+    if (
+      analyticsAvailable &&
+      analyticsConsent === "accepted" &&
+      evaluation.score &&
+      markCompletionOnce(visit.id)
+    )
+      void trackAnalyticsEvent(index === 0 ? "baseline_completed" : "followup_completed");
+  }, [analyticsConsent, evaluation.score, index, visit.id]);
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     try {
       await fn();
     } catch (e) {
-      setNotice(readableError(e));
+      setNotice(`Error: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -161,15 +169,19 @@ export default function App() {
     };
   }
   async function saveSession() {
-    const r = makeSaved();
-    const next = mergeRecords(records, [r], new Set([r.id]));
-    await saveLocal(next);
-    setRecords(next);
-    setRecord(r);
-    setSavedInput(inputOnly(r));
-    setNotice(
-      "Case saved on this device. It can be reopened here for the next follow-up. Keep a separate JSON backup.",
-    );
+    try {
+      const r = makeSaved();
+      const next = mergeRecords(records, [r], new Set([r.id]));
+      await saveLocal(next);
+      setRecords(next);
+      setRecord(r);
+      setSavedInput(inputOnly(r));
+      setNotice(
+        "Case saved on this device. Keep a JSON backup for transfer or recovery.",
+      );
+    } catch (e) {
+      setNotice(`Error: ${(e as Error).message}`);
+    }
   }
   function allWithCurrent(): CaseRecord[] {
     const hasInput=record.revision>0||record.age!==null||record.sex!==''||record.visits.length>1||record.visits.some(v=>v.quality||v.standing||v.reviewed||v.analystCode!==''||Object.values(v.observations).some(o=>o.status!=='unreviewed'));
@@ -214,19 +226,40 @@ export default function App() {
     const previous = results[index - 1]?.score?.items[f.id] ?? 0;
     const options = availableStatuses(f, baseline, previous);
     const multi = f.allowed.filter((n) => n > 0).length > 1;
-    const effusionEvolutionOnly =
-      !baseline && previous > 0 && f.id.startsWith("effusion.");
+    const stateClass =
+      o.status === "unreviewed"
+        ? !baseline && previous > 0
+          ? "border-amber-400 bg-amber-50"
+          : "border-slate-300 bg-slate-50"
+        : (o.value ?? 0) > 0
+          ? f.group === "activity"
+            ? "border-indigo-300 bg-indigo-50"
+            : "border-teal-300 bg-teal-50"
+          : "border-emerald-300 bg-emerald-50";
     return (
       <div
         key={f.id}
         className={
           compact
             ? "mb-2"
-            : "border border-slate-200 rounded-xl bg-white p-4 shadow-sm h-full"
+            : `border rounded-xl p-4 shadow-sm h-full ${stateClass}`
         }
       >
         <label className="block text-xs font-semibold text-slate-600">
-          {compact ? f.unit : f.label}
+          <span className="flex items-center justify-between gap-2">
+            <span>{compact ? f.unit : f.label}</span>
+            {!compact && (
+              <span className="font-normal">
+                {o.status === "unreviewed"
+                  ? !baseline && previous > 0
+                    ? "Evolution required"
+                    : "Not assessed"
+                  : (o.value ?? 0) > 0
+                    ? "Finding present"
+                    : "Absent"}
+              </span>
+            )}
+          </span>
           {!compact && <span className="block font-normal my-1">{f.unit}</span>}
           <select
             className="field mt-1 text-sm"
@@ -246,7 +279,6 @@ export default function App() {
           </select>
         </label>
         {multi &&
-          !effusionEvolutionOnly &&
           o.status !== "unreviewed" &&
           o.status !== "absent" &&
           o.status !== "resolved" && (
@@ -275,13 +307,6 @@ export default function App() {
               </select>
             </label>
           )}
-        {effusionEvolutionOnly && o.status !== "unreviewed" && (
-          <p className="text-xs text-slate-500 mt-2">
-            At follow-up, the score is determined by evolution from the
-            preceding visit: no change keeps the score, improvement divides it
-            by 2, worsening multiplies it by 2, and resolution scores 0.
-          </p>
-        )}
         {!baseline && (
           <p className="text-xs text-slate-500 mt-1">
             Previous score: {previous} · Current:{" "}
@@ -300,24 +325,113 @@ export default function App() {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {Object.entries(items).map(([key, label]) => {
+          const itemFields = quadrants.map(
+            (q) => fields.find((f) => f.id === `${key}.${q}`)!,
+          );
+          const itemObservations = itemFields.map(
+            (f) => visit.observations[f.id],
+          );
+          const unreviewed = itemObservations.filter(
+            (o) => o.status === "unreviewed",
+          ).length;
+          const previousPositive = itemFields.some(
+            (f) => (results[index - 1]?.score?.items[f.id] ?? 0) > 0,
+          );
+          const anyPositive = itemObservations.some((o) => (o.value ?? 0) > 0);
+          const cardState =
+            unreviewed === itemFields.length
+              ? !baseline && previousPositive
+                ? "required"
+                : "pending"
+              : unreviewed > 0
+                ? "incomplete"
+                : anyPositive
+                  ? "present"
+                  : "absent";
+          const stateLabel = {
+            pending: "Not assessed",
+            required: "Evolution required",
+            incomplete: "Incomplete",
+            present: "Finding present",
+            absent: "Absent",
+          }[cardState];
+          const stateClass = {
+            pending: "border-slate-300 bg-slate-50 text-slate-600",
+            required: "border-amber-400 bg-amber-50 text-amber-900",
+            incomplete: "border-amber-400 bg-amber-50 text-amber-900",
+            present: chronic
+              ? "border-teal-400 bg-teal-50 text-teal-900"
+              : "border-indigo-400 bg-indigo-50 text-indigo-900",
+            absent: "border-emerald-300 bg-emerald-50 text-emerald-900",
+          }[cardState];
+          const canQuickMarkAbsent = baseline || !previousPositive;
           const selected = Object.fromEntries(
             quadrants.map((q) => [
               q,
               (visit.observations[`${key}.${q}`].value ?? 0) > 0,
             ]),
           ) as Record<(typeof quadrants)[number], boolean>;
+          const markCardAbsent = () => {
+            const observations = clone(visit.observations);
+            for (const f of itemFields)
+              observations[f.id] = { status: "absent", value: 0 };
+            updateVisit({ observations });
+            setExpandedCards((old) => ({ ...old, [key]: false }));
+          };
+          const isOpen =
+            expandedCards[key] ??
+            (cardState === "incomplete" ||
+              cardState === "required" ||
+              cardState === "present");
           return (
-            <div
+            <details
               key={key}
-              className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm"
+              open={isOpen}
+              onToggle={(e) =>
+                setExpandedCards((old) => ({
+                  ...old,
+                  [key]: e.currentTarget.open,
+                }))
+              }
+              className={`border rounded-xl shadow-sm overflow-hidden ${stateClass}`}
             >
-              <div className="flex justify-center">
+              <summary className="cursor-pointer list-none p-4 flex flex-wrap items-center justify-between gap-3">
+                <span className="font-semibold">{label}</span>
+                <span className="text-xs font-semibold rounded-full border border-current px-2 py-1">
+                  {stateLabel}
+                </span>
+              </summary>
+              <div className="bg-white border-t border-current/20 p-4">
+                {canQuickMarkAbsent && (
+                  <div className="flex flex-wrap gap-2 mb-4 no-print">
+                    <button className="action" onClick={markCardAbsent}>
+                      {baseline ? "Absent" : "Still absent"}
+                    </button>
+                    <button
+                      className="action"
+                      onClick={() =>
+                        setExpandedCards((old) => ({ ...old, [key]: true }))
+                      }
+                    >
+                      {baseline
+                        ? "Finding present — assess zones"
+                        : "New finding — assess zones"}
+                    </button>
+                  </div>
+                )}
+                {!canQuickMarkAbsent && (
+                  <p className="text-xs text-amber-900 mb-3">
+                    This finding was previously present. Assess the evolution in
+                    every lung zone; it cannot be cleared with a bulk action.
+                  </p>
+                )}
+                <div className="flex justify-center">
                 <QuadrantSelector
                   label={label}
                   quadrantData={selected}
                   colorClass={chronic ? "text-teal-700" : "text-indigo-700"}
                   onChange={(data) => {
-                    if (!baseline) {
+                    if (!baseline && previousPositive) {
                       setNotice(
                         "Use the per-quadrant evolution selectors below to assess a follow-up.",
                       );
@@ -326,12 +440,16 @@ export default function App() {
                     const observations = clone(visit.observations);
                     for (const q of quadrants)
                       observations[`${key}.${q}`] = {
-                        status: data[q] ? "present" : "absent",
+                        status: data[q]
+                          ? baseline
+                            ? "present"
+                            : "new"
+                          : "absent",
                         value: data[q] ? 2 : 0,
                       };
                     updateVisit({ observations });
                     setNotice(
-                      `For ${label}, selected zones were recorded as present and the remaining zones as absent.`,
+                      `For ${label}, selected zones were recorded as ${baseline ? "present" : "new"} and the remaining zones as absent.`,
                     );
                   }}
                 />
@@ -341,16 +459,17 @@ export default function App() {
                   fieldInput(fields.find((f) => f.id === `${key}.${q}`)!, true),
                 )}
               </div>
-            </div>
+              </div>
+            </details>
           );
         })}
       </div>
     );
   }
-  function markUnassessedAbsent() {
+  function markUnassessedAbsent(group: Group) {
     const observations = clone(visit.observations);
     for (const f of fields)
-      if (observations[f.id].status === "unreviewed") {
+      if (f.group === group && observations[f.id].status === "unreviewed") {
         if (
           !baseline &&
           (results[index - 1]?.score?.items[f.id] ?? 0) > 0
@@ -389,8 +508,58 @@ export default function App() {
   const comparison = baseline
     ? "Baseline assessment"
     : `Compared with ${index === 1 ? "baseline" : `FU ${index - 1}`} (day ${record.visits[index - 1].day ?? "?"})`;
+  const pendingByGroup = (group: Group) =>
+    fields.filter(
+      (f) =>
+        f.group === group &&
+        visit.observations[f.id].status === "unreviewed",
+    ).length;
   return (
     <div className="min-h-screen pb-40 bg-slate-50">
+      {analyticsAvailable && analyticsConsent === null && (
+        <div className="fixed inset-0 z-50 bg-slate-950/50 p-4 flex items-center justify-center">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="analytics-title"
+            className="max-w-lg bg-white rounded-xl shadow-xl border border-slate-200 p-6"
+          >
+            <h2 id="analytics-title" className="text-lg font-bold">
+              Help us improve RTBES
+            </h2>
+            <p className="text-sm text-slate-700 mt-3">
+              We would like to collect anonymous usage statistics to understand
+              how often the calculator is used. No case codes, demographic
+              information, radiological findings, scores or other clinical data
+              will be collected.
+            </p>
+            <p className="text-xs text-slate-500 mt-3">
+              We count only visits to the calculator and completed baseline or
+              follow-up assessments. The calculator works fully if you decline.
+            </p>
+            <div className="grid sm:grid-cols-2 gap-3 mt-5">
+              <button
+                className="action"
+                onClick={() => {
+                  rememberAnalyticsConsent("accepted");
+                  setAnalyticsConsent("accepted");
+                }}
+              >
+                Accept anonymous analytics
+              </button>
+              <button
+                className="action"
+                onClick={() => {
+                  rememberAnalyticsConsent("declined");
+                  setAnalyticsConsent("declined");
+                }}
+              >
+                Continue without analytics
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       <nav className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto p-4 flex flex-wrap justify-between gap-3 items-center">
           <div>
@@ -426,17 +595,15 @@ export default function App() {
         </p>
         <section className="bg-indigo-50 border border-indigo-200 rounded-xl p-4 mb-5 text-sm">
           <h2 className="font-bold mb-2">About RTBES</h2>
-          <p className="mb-2">
-            <strong>RUTI-TB Evolution Score (RTBES)</strong> provides two
-            separate scores: an activity score and a chronic findings score.
-          </p>
           <p>
-            <strong>RTBES authors:</strong> Jordi Bechini*, Cristina Vilaplana*,
-            Patrícia Cuadras
+            <strong>RUTI-TB Evolution Score (RTBES)</strong> provides two
+            separate results: an activity score and a chronic findings score.
+            Do not add them together.
           </p>
-          <p className="text-xs text-slate-600 mt-1">
-            *Jordi Bechini and Cristina Vilaplana contributed equally and led
-            the development of RTBES.
+          <p className="text-xs text-slate-600 mt-2">
+            <strong>RTBES authors:</strong> Jordi Bechini*, Cristina Vilaplana*,
+            Patrícia Cuadras. *Jordi Bechini and Cristina Vilaplana contributed
+            equally and led the development of RTBES.
           </p>
           <p className="text-xs text-slate-600 mt-1">
             <strong>Copyright and institutional owner:</strong> Germans Trias i
@@ -444,28 +611,69 @@ export default function App() {
             results obtained with this calculator.
           </p>
           <p className="text-xs mt-2 flex flex-wrap gap-x-4 gap-y-2">
-            <a className="underline font-semibold" href="https://doi.org/10.1101/2025.02.14.25322286" target="_blank" rel="noreferrer">
+            <a
+              className="underline font-semibold"
+              href="https://doi.org/10.1101/2025.02.14.25322286"
+              target="_blank"
+              rel="noreferrer"
+            >
               Scientific reference
             </a>
-            <a className="underline font-semibold" href="https://github.com/Experimental-TB-Unit/rtbes-calculator/blob/main/CITATION.cff" target="_blank" rel="noreferrer">
+            <a
+              className="underline font-semibold"
+              href="./CITATION.cff"
+              target="_blank"
+              rel="noreferrer"
+            >
               Software citation
             </a>
-            <a className="underline font-semibold" href="https://github.com/Experimental-TB-Unit/rtbes-calculator/blob/main/TERMS_OF_USE.md" target="_blank" rel="noreferrer">
+            <a
+              className="underline font-semibold"
+              href="./TERMS_OF_USE.md"
+              target="_blank"
+              rel="noreferrer"
+            >
               Current rights notice
-            </a>
-            <a className="underline font-semibold" href="https://github.com/Experimental-TB-Unit/rtbes-calculator/issues" target="_blank" rel="noreferrer">
-              Report an issue
             </a>
           </p>
         </section>
         <section className="bg-white border border-slate-200 rounded-xl p-5 mb-5">
           <h2 className="font-bold mb-2">Privacy and your records</h2>
           <ul className="text-sm text-slate-600 list-disc pl-5 space-y-1">
-            <li>Use generated RT codes only — never names, record numbers, dates of birth, images or free-text patient details.</li>
-            <li>Clinical case content stays in this browser and is not sent to the hosting service by the calculator. The host may process standard technical access logs.</li>
-            <li>Cases are retained only after you press “Save case on this device”. Browser storage and downloads are unencrypted; use an approved protected device and keep a JSON backup.</li>
+            <li>
+              Use generated RT codes only — never names, record numbers, dates
+              of birth, images or free-text patient details.
+            </li>
+            <li>
+              Clinical case content stays in this browser and is not sent to
+              the hosting service by the calculator. The host may process
+              standard technical access logs.
+            </li>
+            <li>
+              Cases are retained only after you press “Save case on this
+              device”. Browser storage and downloads are unencrypted; use an
+              approved protected device and keep a JSON backup.
+            </li>
             <li>Coded or pseudonymised data are not necessarily anonymous.</li>
+            {analyticsAvailable && (
+              <li>
+                Anonymous analytics are optional and cover only page visits and
+                completed baseline or follow-up assessments. Statistics include
+                only users who accept.
+              </li>
+            )}
           </ul>
+          {analyticsAvailable && (
+            <button
+              className="text-xs underline mt-3 no-print"
+              onClick={() => {
+                clearAnalyticsConsent();
+                setAnalyticsConsent(null);
+              }}
+            >
+              Privacy settings
+            </button>
+          )}
           <div className="flex gap-2 flex-wrap mt-4 no-print">
             <button
               className="action"
@@ -552,8 +760,8 @@ export default function App() {
                 className="action"
                 onClick={() =>
                   run(async () => {
-                    setPending(await loadLocal());
-                    setReplacements(new Set());
+                    setRecords(await loadLocal());
+                    setNotice("Saved cases reloaded from this device.");
                   })
                 }
               >
@@ -565,13 +773,13 @@ export default function App() {
                   run(async () => {
                     if (
                       confirm(
-                        "Delete all cases saved on this device? Downloaded backups and the open session will not be deleted.",
+                        "Delete all cases saved on this device? Downloaded backups and the open draft will not be deleted.",
                       )
                     ) {
                       await saveLocal([]);
                       setRecords([]);
                       setNotice(
-                        "Cases saved on this device were deleted. The open session and downloaded backups remain unchanged.",
+                        "Cases saved on this device were deleted. The open draft and downloaded backups remain unchanged.",
                       );
                     }
                   })
@@ -584,15 +792,14 @@ export default function App() {
               {records.map((r) => (
                 <div key={r.id} className="flex gap-1">
                   <button className="action" onClick={() => switchRecord(r)}>
-                    {r.id} · {r.visits.length} visit
-                    {r.visits.length === 1 ? "" : "s"}
+                    {r.id}
                   </button>
                   <button
                     className="action"
                     aria-label={`Delete ${r.id} from this device`}
                     onClick={() =>
                       run(async () => {
-                      if (confirm(`Delete ${r.id} from this device?`)) {
+                        if (!confirm(`Delete ${r.id} from this device?`)) return;
                         const next = records.filter((x) => x.id !== r.id);
                         await saveLocal(next);
                         setRecords(next);
@@ -605,8 +812,8 @@ export default function App() {
                         setNotice(
                           "Removed from this device. Downloaded backups are unchanged.",
                         );
-                      }
-                    })}
+                      })
+                    }
                   >
                     ×
                   </button>
@@ -654,7 +861,7 @@ export default function App() {
                         })
                       }
                     />{" "}
-                    Replace existing session record
+                    Replace existing saved case
                   </label>
                 ) : (
                   <span className="text-teal-700"> New</span>
@@ -666,11 +873,6 @@ export default function App() {
               onClick={() =>
                 run(async () => {
                   const base = allWithCurrent();
-                  const existingIds = new Set(base.map((r) => r.id));
-                  const appliedCount = pending.filter(
-                    (r) => !existingIds.has(r.id) || replacements.has(r.id),
-                  ).length;
-                  const skippedCount = pending.length - appliedCount;
                   const next = mergeRecords(base, pending, replacements);
                   await saveLocal(next);
                   setRecords(next);
@@ -684,9 +886,7 @@ export default function App() {
                   }
                   setPending(null);
                   setNotice(
-                    appliedCount === 0
-                      ? `${skippedCount} case${skippedCount === 1 ? " was" : "s were"} skipped because already saved on this device. Nothing was imported.`
-                      : `${appliedCount} case${appliedCount === 1 ? "" : "s"} imported${skippedCount ? `; ${skippedCount} duplicate${skippedCount === 1 ? " was" : "s were"} skipped` : ""}.`,
+                    "Import saved on this device. Open the desired case from the saved-case list.",
                   );
                 })
               }
@@ -835,7 +1035,7 @@ export default function App() {
               )}
             </div>
             <div className="flex flex-wrap gap-5 mb-5 text-sm">
-              <label className="critical-check">
+              <label>
                 <input
                   type="checkbox"
                   checked={visit.quality}
@@ -843,7 +1043,7 @@ export default function App() {
                 />{" "}
                 Adequate technical quality
               </label>
-              <label className="critical-check">
+              <label>
                 <input
                   type="checkbox"
                   checked={visit.standing}
@@ -853,9 +1053,6 @@ export default function App() {
               </label>
             </div>
             <div className="flex flex-wrap gap-2 mb-6 no-print">
-              <button className="action" onClick={markUnassessedAbsent}>
-                Mark all remaining findings as absent
-              </button>
               {!baseline && (
                 <button
                   className="action"
@@ -873,16 +1070,21 @@ export default function App() {
             </p>
             <div>
               <section>
-                <h3 className="text-lg font-bold text-indigo-700 mb-5 border-b border-indigo-200 pb-3">
-                  Activity
+                <h3 className="text-lg font-bold text-indigo-700 mb-5 border-b border-indigo-200 pb-3 flex justify-between gap-3">
+                  <span>Activity</span>
+                  {pendingByGroup("activity") > 0 && (
+                    <span className="text-xs text-amber-900 bg-amber-100 rounded-full px-2 py-1">
+                      {pendingByGroup("activity")} items not assessed
+                    </span>
+                  )}
                 </h3>
                 <p className="text-xs text-slate-600 mb-3">
-                  At baseline, record every active finding and affected region.
-                  At follow-up, compare every item with the immediately preceding
-                  valid radiograph: new findings take their baseline value; no
-                  change keeps the preceding score; improvement divides it by 2;
-                  worsening multiplies it by 2; and resolution scores 0. Miliary
-                  TB remains a global item capped at 16.
+                  At baseline, record every active finding and affected lung
+                  zone. At follow-up, compare each item with the immediately
+                  preceding valid radiograph. New findings take their baseline
+                  value; no change keeps the preceding score; improvement
+                  divides it by 2; worsening multiplies it by 2; and resolution
+                  scores 0. Miliary TB is a global item capped at 16.
                 </p>
                 {parenchymalCards(activeItems, false)}
                 <div className="mt-4">
@@ -901,25 +1103,38 @@ export default function App() {
                 </h4>
                 <p className="text-xs text-slate-600 mb-3">
                   At baseline, or when an effusion appears de novo, select its
-                  type. When an effusion was already present, the follow-up score
-                  depends only on change from the preceding visit: unchanged,
-                  improved (/2), worsened (×2) or resolved (0).
+                  type. When it was already present, score follow-up evolution
+                  from the preceding visit: no change, improved (÷2), worsened
+                  (×2) or resolved (0).
                 </p>
                 <div className="grid sm:grid-cols-2 gap-4 items-stretch">
                   {(["effusion.right", "effusion.left"] as const).map((id) =>
                     fieldInput(fields.find((f) => f.id === id)!),
                   )}
                 </div>
+                <button
+                  className="action mt-5 no-print"
+                  onClick={() => markUnassessedAbsent("activity")}
+                >
+                  No other activity findings — mark eligible unselected items
+                  as absent
+                </button>
               </section>
               <section className="mt-10 pt-8 border-t border-slate-200">
-                <h3 className="text-lg font-bold text-teal-700 mb-5 border-b border-teal-200 pb-3">
-                  Chronicity / non-activity
+                <h3 className="text-lg font-bold text-teal-700 mb-5 border-b border-teal-200 pb-3 flex justify-between gap-3">
+                  <span>Chronicity / non-activity</span>
+                  {pendingByGroup("chronicity") > 0 && (
+                    <span className="text-xs text-amber-900 bg-amber-100 rounded-full px-2 py-1">
+                      {pendingByGroup("chronicity")} items not assessed
+                    </span>
+                  )}
                 </h3>
                 <p className="text-xs text-slate-600 mb-3">
                   Chronic parenchymal findings cannot improve or resolve.
                   Calcified LN retain the separate SOP improvement rule. Pleural
                   thickening and calcification are separate findings; at
-                  follow-up they may remain unchanged, improve (/2) or worsen (×2).
+                  follow-up they may remain unchanged, improve (÷2) or worsen
+                  (×2).
                 </p>
                 {parenchymalCards(chronicItems, true)}
                 <h4 className="mt-5 mb-2 text-sm font-bold text-slate-700">
@@ -957,9 +1172,16 @@ export default function App() {
                     </div>
                   </div>
                 ))}
+                <button
+                  className="action mt-5 no-print"
+                  onClick={() => markUnassessedAbsent("chronicity")}
+                >
+                  No other chronic findings — mark eligible unselected items as
+                  absent
+                </button>
               </section>
             </div>
-            <label className="critical-check mt-7 p-4 border-t font-semibold text-sm">
+            <label className="block mt-7 p-4 border-t font-semibold text-sm">
               <input
                 type="checkbox"
                 checked={visit.reviewed}
@@ -969,17 +1191,20 @@ export default function App() {
               this visit.
             </label>
             {evaluation.errors.length > 0 && (
-              <details className="text-sm text-amber-900 mt-3">
-                <summary>
+              <section
+                role="alert"
+                className="text-sm text-amber-950 bg-amber-50 border border-amber-300 rounded-xl p-4 mt-3"
+              >
+                <h3 className="font-bold">
                   {evaluation.errors.length} incomplete / incompatible checks —
                   no valid score yet
-                </summary>
+                </h3>
                 <ul className="list-disc pl-5 mt-3">
                   {evaluation.errors.map((s, i) => (
                     <li key={i}>{s}</li>
                   ))}
                 </ul>
-              </details>
+              </section>
             )}
             {evaluation.score && (
               <details className="mt-3 text-sm">
@@ -1038,7 +1263,7 @@ export default function App() {
             <p className="text-xs text-slate-500">
               {dirty
                 ? "Unsaved changes"
-                : savedOnDevice
+                : record.revision > 0
                   ? "Saved on this device"
                   : "Draft · not saved yet"} · {comparison}
             </p>

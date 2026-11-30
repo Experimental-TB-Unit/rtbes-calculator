@@ -144,7 +144,7 @@ export async function makeWorkbook(
       "This workbook is NOT a full backup. Use JSON to preserve revisions and score provenance.",
     ],
     [
-      "RTBES provides two separate scores: an activity score and a chronic findings score.",
+      "Results contain two separate scores: activity and non-activity. They must not be added.",
     ],
     [
       "One row per field per visit. Every field is required. Keep visit_index consecutive, starting at 0.",
@@ -166,7 +166,7 @@ export async function makeWorkbook(
       "Chronic parenchyma: unchanged / worsened only when previously present; absent / new when previously absent.",
     ],
     [
-      "Calcified LN: SOP allows improved; resolved is not specified. Pleural thickening and calcification are separate items; follow-up allows unchanged, improved (/2) or worsened (x2).",
+      "Calcified LN: SOP allows improved; resolved is not specified. Pleural thickening and calcification are separate items and allow unchanged, improved (/2) or worsened (×2) at follow-up.",
     ],
     [
       "Miliary: new/present 16, unchanged 16, improved 8, resolved 0. No score above the global maximum of 16.",

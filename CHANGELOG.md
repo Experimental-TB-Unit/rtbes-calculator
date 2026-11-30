@@ -1,4 +1,20 @@
-# Changes in 1.0.0 release candidate 4
+# Changes in 1.0.0 release candidate 5
+
+- Adds collapsible parenchymal finding cards with explicit states: not
+  assessed, evolution required, incomplete, present and absent.
+- Adds separate one-click absence actions for activity and chronic findings.
+  Previously positive follow-up findings remain protected and require an
+  evolution assessment.
+- Displays incomplete and incompatible checks directly, with pending-item
+  counts for each score section.
+- Simplifies instructions while preserving required radiological terms.
+- Adds consent-controlled, provider-ready anonymous analytics for page visits
+  and completed baseline/follow-up assessments. Analytics remain disabled
+  unless a Plausible domain is explicitly configured. No case codes,
+  demographics, radiological observations, quadrants or scores are sent.
+- Does not change any scoring rule or the scoring-engine version.
+
+## Changes in 1.0.0 release candidate 4
 
 - Makes the lung diagram and the four controls use the same visible medical
   English abbreviations: RU, LU, RL and LL.

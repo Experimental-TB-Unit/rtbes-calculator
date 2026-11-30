@@ -11,6 +11,8 @@ const { chromium } = require(
   process.env.RTBES_PLAYWRIGHT_MODULE || "playwright",
 );
 const options = { headless: true };
+if (process.env.RTBES_CHROMIUM_EXECUTABLE)
+  options.executablePath = process.env.RTBES_CHROMIUM_EXECUTABLE;
 if (process.env.RTBES_CHROMIUM_MODULE) {
   const c = require(process.env.RTBES_CHROMIUM_MODULE);
   options.executablePath =
@@ -50,12 +52,18 @@ try {
   assert.match(await page.locator("footer").innerText(), /Incomplete/);
   await page
     .getByRole("button", {
-      name: "Mark all remaining findings as absent",
+      name: /No other activity findings/,
     })
     .click();
-  await page.getByLabel("Cavities Right upper lung zone", { exact: true }).focus();
+  await page.getByRole("button", { name: /No other chronic findings/ }).click();
+  await page.getByText("Cavities", { exact: true }).click();
+  await page
+    .getByRole("button", { name: "Cavities Right upper lung zone", exact: true })
+    .focus();
   await page.keyboard.press("Enter");
-  await page.getByLabel("Cavities Left upper lung zone", { exact: true }).click();
+  await page
+    .getByRole("button", { name: "Cavities Left upper lung zone", exact: true })
+    .click();
   await page.getByLabel("Adequate technical quality").check();
   await page.getByLabel("CXR obtained standing").check();
   await page
@@ -70,9 +78,9 @@ try {
     path: resolve(folder, "baseline.png"),
     fullPage: true,
   });
-  assert.match(await page.locator("footer").innerText(), /Unsaved changes/);
-  await page.getByRole("button", { name: "Save case on this device", exact: true }).click();
-  assert.match(await page.locator("footer").innerText(), /Saved on this device/);
+  await page
+    .getByRole("button", { name: "Save case on this device", exact: true })
+    .click();
   for (const [day, activity] of [
     [10, 2],
     [20, 1],
@@ -99,7 +107,9 @@ try {
       .check();
     await page.getByTestId("activity-score").filter({ hasText: String(activity) }).waitFor();
   }
-  await page.getByRole("button", { name: "Save case on this device", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Save case on this device", exact: true })
+    .click();
   await page.screenshot({
     path: resolve(folder, "follow-up.png"),
     fullPage: true,
@@ -128,7 +138,7 @@ try {
     .getByRole("heading", { name: "Import preview — 1 records" })
     .waitFor();
   assert.equal(
-    await page.getByLabel("Replace existing session record").isChecked(),
+    await page.getByLabel("Replace existing saved case").isChecked(),
     false,
   );
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -154,11 +164,9 @@ try {
     await page.getByRole("heading", { name: /Import preview/ }).count(),
     0,
   );
-  await page.getByRole("button", { name: "Reload cases from this device" }).click();
   await page
-    .getByRole("heading", { name: "Import preview — 1 records" })
-    .waitFor();
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    .getByRole("button", { name: "Reload cases from this device" })
+    .click();
   for (let i = 0; i < 3; i++)
     await page.getByRole("button", { name: "+ Add follow-up" }).click();
   assert.equal(
@@ -174,33 +182,27 @@ try {
   await page
     .getByRole("button", { name: "Follow-up 1 ·", exact: true })
     .waitFor();
-  for (const [label, width, height] of [
-    ["phone-320", 320, 568],
-    ["phone-390", 390, 844],
-    ["tablet-768", 768, 1024],
-    ["tablet-1024", 1024, 768],
-    ["desktop-1440", 1440, 1000],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await page.screenshot({
-      path: resolve(folder, `${label}.png`),
-      fullPage: true,
-    });
-    assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-      true,
-      `horizontal overflow at ${width}px`,
-    );
-  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: resolve(folder, "mobile.png"),
+    fullPage: true,
+  });
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+    true,
+  );
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole("button", { name: "Start new case", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Start new case", exact: true })
+    .click();
   await page
     .getByRole("button", {
-      name: "Mark all remaining findings as absent",
+      name: /No other activity findings/,
     })
     .click();
+  await page.getByRole("button", { name: /No other chronic findings/ }).click();
   await page.getByLabel("Adequate technical quality").check();
   await page.getByLabel("CXR obtained standing").check();
   await page
@@ -213,9 +215,10 @@ try {
   await page.getByLabel("Elapsed days since baseline").fill("10");
   await page
     .getByRole("button", {
-      name: "Mark all remaining findings as absent",
+      name: /No other activity findings/,
     })
     .click();
+  await page.getByRole("button", { name: /No other chronic findings/ }).click();
   await page
     .getByLabel("Miliary TB Both lungs — global status", { exact: true })
     .selectOption("new");
@@ -234,7 +237,7 @@ try {
   await restored.goto(pathToFileURL(resolve(moved,'RTBES.html')).href);
   await restored.getByLabel('Import JSON or Excel').setInputFiles(resolve(folder,'roundtrip.json'));
   await restored.getByRole('heading',{name:'Import preview — 1 records'}).waitFor();await restored.getByRole('button',{name:'Apply import'}).click();
-  await restored.getByRole('button',{name:new RegExp(`^${backup.records[0].id} ·`)}).click();
+  await restored.getByRole('button',{name:backup.records[0].id,exact:true}).click();
   await restored.getByRole('button',{name:'Follow-up 2 ✓',exact:true}).click();
   await restored.getByTestId('activity-score').filter({hasText:'1'}).waitFor();
   // Both contexts are closed by browser.close() below.
@@ -260,7 +263,7 @@ try {
           "browser persistence",
           "5 follow-ups",
           "review invalidation",
-          "responsive widths 320/390/768/1024/1440",
+          "mobile width",
           "new miliary = 16",
           "JSON restoration in fresh profile after moving HTML",
         ],

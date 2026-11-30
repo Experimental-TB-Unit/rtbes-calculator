@@ -1,6 +1,5 @@
-export const APP_VERSION = "1.0.0-rc3";
+export const APP_VERSION = "1.0.0-rc5";
 export const SCORING_VERSION = "RTBES-SOP-1.0-2026-10-22";
-export const PREVIOUS_SCORING_VERSION = "RTBES-2026-10-19-review.3";
 export const LEGACY_TOTAL_SCORING_VERSION = "RTBES-2026-10-14-review.1";
 export const COMPATIBLE_SCORING_VERSIONS = [
   SCORING_VERSION,
@@ -163,7 +162,7 @@ export interface Backup {
   recordCount: number;
   records: CaseRecord[];
 }
-function generatedId(): string {
+function randomUUID(): string {
   if (typeof globalThis.crypto?.randomUUID === "function")
     return globalThis.crypto.randomUUID();
   if (typeof globalThis.crypto?.getRandomValues === "function") {
@@ -171,14 +170,14 @@ function generatedId(): string {
     globalThis.crypto.getRandomValues(bytes);
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    const hex = [...bytes].map((n) => n.toString(16).padStart(2, "0")).join("");
+    const hex = [...bytes].map((x) => x.toString(16).padStart(2, "0")).join("");
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   }
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
 }
 export function newVisit(baseline = false): Visit {
   return {
-    id: generatedId(),
+    id: randomUUID(),
     day: baseline ? 0 : null,
     analystCode: "",
     quality: false,
@@ -191,7 +190,7 @@ export function newVisit(baseline = false): Visit {
 }
 export function newCase(): CaseRecord {
   return {
-    id: `RT-${generatedId().slice(0, 12)}`,
+    id: `RT-${randomUUID().slice(0, 12)}`,
     age: null,
     sex: "",
     visits: [newVisit(true)],

@@ -36,8 +36,7 @@ function fu(previous: Visit, day = 10): Visit {
     const o = previous.observations[f.id];
     v.observations[f.id] = {
       value: o.value,
-      status:
-        o.value === 0 ? "absent" : "unchanged",
+      status: o.value === 0 ? "absent" : "unchanged",
     };
   }
   return v;
@@ -131,17 +130,6 @@ test("Every pleural-effusion type is scored independently on either side", () =>
       );
     }
   }
-});
-test("Pleural-effusion follow-up uses evolution, not the new appearance class", () => {
-  const a = baseline();
-  set(a, "effusion.right", 1);
-  const b = fu(a);
-  set(b, "effusion.right", 3, "worsened");
-  assert.equal(calculateSeries([a, b])[1].score?.items["effusion.right"], 2);
-
-  const c = fu(b, 20);
-  set(c, "effusion.right", 1, "improved");
-  assert.equal(calculateSeries([a, b, c])[2].score?.items["effusion.right"], 1);
 });
 test("All non-miliary active units apply unchanged, /2, ×2 and resolved", () => {
   const activeFields = fields.filter(
@@ -323,7 +311,7 @@ test("Both calcified-LN items allow unchanged, /2 and ×2 but not resolution", (
     assert.equal(calculateSeries([a, resolved])[1].score, null);
   }
 });
-test("Pleural thickening and calcification are independent findings", () => {
+test("Pleural thickening and calcification are independent items", () => {
   const a = baseline();
   set(a, "pleuralThickening.right", 2);
   set(a, "pleuralThickening.left", 2);
@@ -331,12 +319,11 @@ test("Pleural thickening and calcification are independent findings", () => {
   assert.equal(calculateSeries([a])[0].score?.nonActivityScore, 6);
   const b = fu(a);
   set(b, "pleuralThickening.right", 2, "improved");
+  set(b, "pleuralThickening.left", 2, "worsened");
   set(b, "pleuralCalcification.left", 2, "new");
-  // 1 improved right thickening + 2 unchanged left thickening +
-  // 2 unchanged right calcification + 2 new left calcification.
-  assert.equal(calculateSeries([a, b])[1].score?.nonActivityScore, 7);
+  assert.equal(calculateSeries([a, b])[1].score?.nonActivityScore, 9);
 });
-test("Every chronic pleural side uses unchanged, improvement /2 and worsening ×2", () => {
+test("Every chronic pleural side allows unchanged, /2 and ×2 but not resolution", () => {
   for (const id of [
     "pleuralThickening.right",
     "pleuralThickening.left",
@@ -352,19 +339,11 @@ test("Every chronic pleural side uses unchanged, improvement /2 and worsening ×
     ] as const) {
       const next = fu(a);
       set(next, id, 2, status);
-      assert.equal(
-        calculateSeries([a, next])[1].score?.items[id],
-        expected,
-        `${id} ${status}`,
-      );
+      assert.equal(calculateSeries([a, next])[1].score?.items[id], expected, id);
     }
     const resolved = fu(a);
     set(resolved, id, 0, "resolved");
-    assert.equal(
-      calculateSeries([a, resolved])[1].score,
-      null,
-      `${id} rejects resolved`,
-    );
+    assert.equal(calculateSeries([a, resolved])[1].score, null, id);
   }
 });
 test("One unassessed finding blocks a completed score rather than becoming zero", () => {

@@ -37,6 +37,12 @@ export const TrashIcon: React.FC<{ className?: string }> = ({ className }) => (
 );
 
 type QuadrantKey = 'RS' | 'RI' | 'LS' | 'LI';
+const quadrantDisplay: Record<QuadrantKey, string> = {
+  RS: 'RU',
+  RI: 'RL',
+  LS: 'LU',
+  LI: 'LL',
+};
 
 interface LungIconProps {
   className?: string;
@@ -158,7 +164,7 @@ export const LungIcon: React.FC<LungIconProps> = ({
                 className="text-[12px] font-bold pointer-events-none select-none uppercase"
                 style={{ fontSize: '12px', fontWeight: 700 }}
             >
-                {q}
+                {quadrantDisplay[q]}
             </text>
         </g>
       ))}
