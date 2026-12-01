@@ -1,4 +1,4 @@
-# Verification of RTBES 1.0.0-rc6
+# Verification of RTBES 1.0.0-rc7
 
 Date: 1 December 2026. All fixtures and screenshots use generated synthetic
 cases. No patient record is included. These are software tests, not clinical
@@ -10,7 +10,7 @@ validation or regulatory conformity assessment.
 - Production static-web build and single-file classic-script offline build: passed.
 - The packaged source is allowlisted and can be independently installed with
   npm ci, tested and rebuilt. The offline executable carries a SHA-256 manifest.
-- 37 deterministic scoring/file-transfer tests plus six clinician-facing UI
+- 38 deterministic scoring/file-transfer tests plus eight clinician-facing UI
   contract tests: passed. Coverage includes every active and chronic
   parenchymal item in all quadrants, every pleural-effusion type on both sides,
   every active and calcified lymph-node item, both chronic pleural items,
@@ -37,12 +37,12 @@ renders, a synthetic baseline with cavities in two zones returns activity 4
 and chronic findings 0, and the footer correctly distinguishes unsaved changes,
 saved cases and a new unsaved draft.
 
-The browser acceptance script for 1.0.0-rc6 covers the capped miliary rule,
+The browser acceptance script for 1.0.0-rc7 covers the capped miliary rule,
 paired controls, separate pleural findings and responsive layouts. It targets
 phone, tablet and desktop widths. It was not executed in this build container
 because the Playwright package is present but its Chromium executable is not;
 therefore the items below describe the scripted checks and the prior browser
-baseline, not a completed 1.0.0-rc6 browser run.
+baseline, not a completed 1.0.0-rc7 browser run.
 
 Headless Chromium 133.0.6943.0 on Linux, loaded directly through file://,
 offline context, in a copied folder whose name contains spaces. The actual

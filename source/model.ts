@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.0.0-rc6";
+export const APP_VERSION = "1.0.0-rc7";
 export const SCORING_VERSION = "RTBES-SOP-1.0-2026-10-22";
 export const LEGACY_TOTAL_SCORING_VERSION = "RTBES-2026-10-14-review.1";
 export const COMPATIBLE_SCORING_VERSIONS = [

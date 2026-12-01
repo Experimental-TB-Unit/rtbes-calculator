@@ -55,3 +55,18 @@ test("longitudinal view keeps the two scores separate and shows both deltas", ()
   assert.match(graph, /Δ initial/);
   assert.match(graph, /never added together/);
 });
+
+test("case code can be replaced before first save", () => {
+  assert.match(app, /Case code \(required\)/);
+  assert.match(app, /value=\{record\.id\}/);
+  assert.match(app, /disabled=\{record\.revision > 0\}/);
+  assert.match(app, /already exists on this device/);
+});
+
+test("parenchymal cards expose assessment actions before zones are expanded", () => {
+  const action = app.indexOf("Finding present — assess zones");
+  const conditionalPanel = app.indexOf("{isOpen && (", action);
+  assert.ok(action >= 0);
+  assert.ok(conditionalPanel > action);
+  assert.match(app, /Show zones/);
+});

@@ -11,7 +11,8 @@ declaració d'ús assistencial requerirà una avaluació reguladora específica.
 
 ## Introduir una avaluació
 
-1. L'eina genera un codi. No hi introdueixis noms, cognoms, números
+1. L'eina proposa un codi, però el pots substituir abans del primer guardat pel
+   codi anonimitzat del teu estudi. No hi introdueixis noms, cognoms, números
    d'història clínica, dates de naixement ni imatges radiològiques.
 2. L'edat en anys i el sexe biològic són opcionals i no modifiquen l'score.
 3. Confirma qualitat tècnica adequada i radiografia en bipedestació.

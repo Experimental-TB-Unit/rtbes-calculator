@@ -188,6 +188,13 @@ export default function App() {
   }
   async function saveSession() {
     try {
+      if (
+        record.revision === 0 &&
+        records.some((saved) => saved.id === record.id)
+      )
+        throw Error(
+          "This case code already exists on this device. Choose another anonymised code.",
+        );
       const r = makeSaved();
       const next = mergeRecords(records, [r], new Set([r.id]));
       await saveLocal(next);
@@ -403,47 +410,61 @@ export default function App() {
               cardState === "required" ||
               cardState === "present");
           return (
-            <details
+            <section
               key={key}
-              open={isOpen}
-              onToggle={(e) =>
-                setExpandedCards((old) => ({
-                  ...old,
-                  [key]: e.currentTarget.open,
-                }))
-              }
               className={`border rounded-xl shadow-sm overflow-hidden ${stateClass}`}
             >
-              <summary className="cursor-pointer list-none p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="p-4 flex flex-wrap items-center justify-between gap-3">
                 <span className="font-semibold">{label}</span>
-                <span className="text-xs font-semibold rounded-full border border-current px-2 py-1">
-                  {stateLabel}
+                <span className="flex items-center gap-2">
+                  <span className="text-xs font-semibold rounded-full border border-current px-2 py-1">
+                    {stateLabel}
+                  </span>
+                  <button
+                    className="text-xs underline no-print"
+                    aria-expanded={isOpen}
+                    onClick={() =>
+                      setExpandedCards((old) => ({ ...old, [key]: !isOpen }))
+                    }
+                  >
+                    {isOpen ? "Hide zones" : "Show zones"}
+                  </button>
                 </span>
-              </summary>
-              <div className="bg-white border-t border-current/20 p-4">
-                {canQuickMarkAbsent && (
-                  <div className="flex flex-wrap gap-2 mb-4 no-print">
-                    <button className="action" onClick={markCardAbsent}>
-                      {baseline ? "Absent" : "Still absent"}
-                    </button>
-                    <button
-                      className="action"
-                      onClick={() =>
-                        setExpandedCards((old) => ({ ...old, [key]: true }))
-                      }
-                    >
-                      {baseline
-                        ? "Finding present — assess zones"
-                        : "New finding — assess zones"}
-                    </button>
-                  </div>
-                )}
-                {!canQuickMarkAbsent && (
-                  <p className="text-xs text-amber-900 mb-3">
+              </div>
+              {canQuickMarkAbsent ? (
+                <div className="flex flex-wrap gap-2 px-4 pb-4 no-print">
+                  <button className="action" onClick={markCardAbsent}>
+                    {baseline ? "Absent" : "Still absent"}
+                  </button>
+                  <button
+                    className="action"
+                    onClick={() =>
+                      setExpandedCards((old) => ({ ...old, [key]: true }))
+                    }
+                  >
+                    {baseline
+                      ? "Finding present — assess zones"
+                      : "New finding — assess zones"}
+                  </button>
+                </div>
+              ) : (
+                <div className="px-4 pb-4 no-print">
+                  <p className="text-xs text-amber-900 mb-2">
                     This finding was previously present. Assess the evolution in
                     every lung zone; it cannot be cleared with a bulk action.
                   </p>
-                )}
+                  <button
+                    className="action"
+                    onClick={() =>
+                      setExpandedCards((old) => ({ ...old, [key]: true }))
+                    }
+                  >
+                    Assess evolution by zone
+                  </button>
+                </div>
+              )}
+              {isOpen && (
+              <div className="bg-white border-t border-current/20 p-4">
                 <div className="flex justify-center">
                 <QuadrantSelector
                   label={label}
@@ -480,7 +501,8 @@ export default function App() {
                 )}
               </div>
               </div>
-            </details>
+              )}
+            </section>
           );
         })}
       </div>
@@ -943,12 +965,28 @@ export default function App() {
         <section className="bg-white rounded-xl border border-slate-200 p-5 mb-7">
           <h2 className="font-bold">Coded case information</h2>
           <div className="grid sm:grid-cols-3 gap-5 mt-3">
-            <div>
-              <span className="text-xs text-slate-500">
-                Generated case code (not a hospital ID)
+            <label className="text-sm">
+              Case code (required)
+              <input
+                className="field mt-1 font-mono"
+                minLength={2}
+                maxLength={40}
+                pattern="[-a-zA-Z0-9_]+"
+                value={record.id}
+                disabled={record.revision > 0}
+                onChange={(e) =>
+                  setRecord({
+                    ...record,
+                    id: e.target.value.replace(/[^-a-zA-Z0-9_]/g, ""),
+                  })
+                }
+              />
+              <span className="block text-xs text-slate-500 mt-1">
+                Replace the proposed code before the first save if needed. Use
+                an anonymised study code only — never a hospital identifier or
+                patient name.
               </span>
-              <p className="font-mono text-sm mt-2">{record.id}</p>
-            </div>
+            </label>
             <label className="text-sm">
               Age, years (optional)
               <input

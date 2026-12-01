@@ -186,8 +186,13 @@ export function validateRecord(value: unknown): asserts value is CaseRecord {
       );
   };
   exact(r, ["id", "age", "sex", "visits", "modifiedAt", "revision", "history"]);
-  if (typeof r.id !== "string" || !/^RT-[a-zA-Z0-9-]{8,40}$/.test(r.id))
-    throw Error("Invalid generated case code. Legacy IDs are not accepted.");
+  if (
+    typeof r.id !== "string" ||
+    !/^[a-zA-Z0-9][a-zA-Z0-9_-]{1,39}$/.test(r.id)
+  )
+    throw Error(
+      "Invalid case code. Use 2–40 letters, numbers, hyphens or underscores.",
+    );
   if (r.age !== null && (!Number.isFinite(r.age) || r.age < 0 || r.age > 120))
     throw Error("Invalid age.");
   if (!["", "male", "female", "unknown"].includes(r.sex))

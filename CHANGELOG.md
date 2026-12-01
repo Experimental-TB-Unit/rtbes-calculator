@@ -1,4 +1,14 @@
-# Changes in 1.0.0 release candidate 6
+# Changes in 1.0.0 release candidate 7
+
+- Makes the proposed case code editable before the first save so clinicians can
+  use their own anonymised study code; duplicate local codes are rejected.
+- Shows `Absent` and `Finding present — assess zones` directly on every
+  parenchymal-finding card instead of hiding them inside a collapsed panel.
+- Keeps the zone diagram and per-zone evolution controls collapsible after the
+  initial choice.
+- Does not change any scoring rule or the scoring-engine version.
+
+## Changes in 1.0.0 release candidate 6
 
 - Renames the first radiograph as the initial assessment/reference CXR; it is
   no longer presented as necessarily being the clinical baseline.

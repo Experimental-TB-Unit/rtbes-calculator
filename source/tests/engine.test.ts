@@ -384,6 +384,11 @@ test("Missing and unexpected fields including names are rejected", () => {
   delete q.visits[0].observations["cavities.RS"];
   assert.throws(() => validateRecord(q));
 });
+test("A user-selected anonymised case code is accepted", () => {
+  const r = newCase();
+  r.id = "STUDY_001";
+  assert.doesNotThrow(() => validateRecord(r));
+});
 test("Full JSON round trip preserves observations, revisions and exact results", () => {
   const r = newCase();
   r.visits = [baseline()];
