@@ -7,7 +7,7 @@ import {
   newVisit,
   SCORING_VERSION,
 } from "../model.ts";
-import type { Visit, Status } from "../model.ts";
+import type { CaseRecord, Visit, Status } from "../model.ts";
 import {
   availableStatuses,
   calculateSeries,
@@ -30,7 +30,8 @@ function baseline(): Visit {
 }
 function fu(previous: Visit, day = 10): Visit {
   const v = newVisit();
-  v.day = day;
+  v.intervalValue = day;
+  v.intervalUnit = "weeks";
   v.quality = v.standing = v.reviewed = true;
   for (const f of fields) {
     const o = previous.observations[f.id];
@@ -396,6 +397,27 @@ test("Full JSON round trip preserves observations, revisions and exact results",
   ];
   assert.deepEqual(parseBackup(JSON.stringify(makeBackup([r]))).records, [r]);
 });
+test("RC5 cumulative-day backups migrate to preserved intervals without changing scores", () => {
+  const r = newCase();
+  r.visits = [baseline(), fu(baseline(), 10)];
+  r.visits[0].day = 0;
+  r.visits[1].day = 10;
+  const legacy = makeBackup([r]) as unknown as Record<string, unknown>;
+  legacy.schemaVersion = 3;
+  legacy.appVersion = "1.0.0-rc5";
+  const legacyRecord = (legacy.records as CaseRecord[])[0];
+  for (const visit of legacyRecord.visits) {
+    delete (visit as Partial<Visit>).intervalValue;
+    delete (visit as Partial<Visit>).intervalUnit;
+  }
+  const restored = parseBackup(JSON.stringify(legacy)).records[0];
+  assert.equal(restored.visits[1].intervalValue, 10);
+  assert.equal(restored.visits[1].intervalUnit, "days");
+  assert.deepEqual(
+    calculateSeries(restored.visits).map((result) => result.score),
+    calculateSeries(r.visits).map((result) => result.score),
+  );
+});
 test("Ambiguous combined-pleura legacy schema is rejected, not silently converted", () => {
   const r = newCase();
   r.visits = [baseline()];
@@ -441,7 +463,8 @@ test("Excel round trip produces identical current observations and scores", asyn
   assert.deepEqual(resultHeaders, [
     "case_id",
     "visit_index",
-    "day",
+    "interval_value",
+    "interval_unit",
     "activity",
     "non_activity",
     "status",
@@ -463,8 +486,8 @@ test("Excel formula, unknown column and missing row are rejected", async () => {
     await book.xlsx.load(await makeWorkbook([r]));
     const sheet = book.getWorksheet("Observations")!;
     if (kind === "formula")
-      sheet.getCell("K2").value = { formula: "1+1", result: 2 };
-    if (kind === "column") sheet.getCell("M1").value = "name";
+      sheet.getCell("L2").value = { formula: "1+1", result: 2 };
+    if (kind === "column") sheet.getCell("N1").value = "name";
     if (kind === "row") sheet.spliceRows(2, 1);
     await assert.rejects(
       readWorkbook((await book.xlsx.writeBuffer()) as unknown as ArrayBuffer),

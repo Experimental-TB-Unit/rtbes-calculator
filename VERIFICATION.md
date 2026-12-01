@@ -1,6 +1,6 @@
-# Verification of RTBES 1.0.0-rc5
+# Verification of RTBES 1.0.0-rc6
 
-Date: 30 November 2026. All fixtures and screenshots use generated synthetic
+Date: 1 December 2026. All fixtures and screenshots use generated synthetic
 cases. No patient record is included. These are software tests, not clinical
 validation or regulatory conformity assessment.
 
@@ -10,7 +10,7 @@ validation or regulatory conformity assessment.
 - Production static-web build and single-file classic-script offline build: passed.
 - The packaged source is allowlisted and can be independently installed with
   npm ci, tested and rebuilt. The offline executable carries a SHA-256 manifest.
-- 36 deterministic scoring/file-transfer tests plus four clinician-facing UI
+- 37 deterministic scoring/file-transfer tests plus six clinician-facing UI
   contract tests: passed. Coverage includes every active and chronic
   parenchymal item in all quadrants, every pleural-effusion type on both sides,
   every active and calcified lymph-node item, both chronic pleural items,
@@ -20,7 +20,8 @@ validation or regulatory conformity assessment.
   chronic restrictions, specific SOP calcified-LN and chronic-pleura rules,
   new miliary scoring and the global cap, exclusions, chronology, more than 3 follow-ups,
   two non-summed scores, conservative legacy-schema rejection, JSON snapshots,
-  duplicate policies, invalid-file rejection and pleural-effusion follow-up
+  duplicate policies, invalid-file rejection, reversible bulk absence,
+  reference-CXR timing, longitudinal display and pleural-effusion follow-up
   scoring from evolution rather than a newly selected appearance class.
 - Excel round trip: exact current observations and calculated scores preserved.
   Formula cells, unknown columns, duplicate/missing rows and inconsistent
@@ -36,12 +37,12 @@ renders, a synthetic baseline with cavities in two zones returns activity 4
 and chronic findings 0, and the footer correctly distinguishes unsaved changes,
 saved cases and a new unsaved draft.
 
-The browser acceptance script for 1.0.0-rc5 covers the capped miliary rule,
+The browser acceptance script for 1.0.0-rc6 covers the capped miliary rule,
 paired controls, separate pleural findings and responsive layouts. It targets
 phone, tablet and desktop widths. It was not executed in this build container
 because the Playwright package is present but its Chromium executable is not;
 therefore the items below describe the scripted checks and the prior browser
-baseline, not a completed 1.0.0-rc5 browser run.
+baseline, not a completed 1.0.0-rc6 browser run.
 
 Headless Chromium 133.0.6943.0 on Linux, loaded directly through file://,
 offline context, in a copied folder whose name contains spaces. The actual
@@ -59,7 +60,7 @@ HTML uses no module loader or remote dependencies. Browser automation checks:
 - Phone, tablet and desktop viewports (320, 390, 768, 1024 and 1440 px wide)
   have no horizontal document overflow.
 - No page-level JavaScript errors or HTTP(S) requests during the acceptance run.
-- JSON backup restores the same day-20 result in a fresh browser context after
+- JSON backup restores the same longitudinal result in a fresh browser context after
   moving the HTML to a different folder; this does not depend on moving IndexedDB.
 
 The app keeps browser web-security protections enabled; no clinician is
@@ -106,7 +107,8 @@ not as expected outputs to copy into the engine. No patient data were altered.
    and authentication are not implemented. Handle only trusted controlled inputs.
 7. Interrupted-write, quota-exhaustion and concurrent-tab stress testing. Browser
    storage is optional and is not a guaranteed durable database.
-8. No automatic migration of original records or earlier unsupported schemas.
+8. RC5 records are migrated only for timing metadata; older unsupported
+   schemas remain rejected.
 
 ## Short Windows acceptance procedure
 
@@ -115,7 +117,7 @@ not as expected outputs to copy into the engine. No patient data were altered.
 3. Confirm that blank/incomplete assessments have no scores. Confirm eligibility,
    mark signs absent, select two cavity quadrants and one cicatricial-lesion
    quadrant, then finish review: activity = 4 and chronic findings = 2.
-4. Add day-10 and day-20 follow-ups, copy preceding findings, mark both cavity
+4. Add two follow-ups with intervals of 10 weeks, copy preceding findings, mark both cavity
    quadrants improved and confirm each visit: activity = 2, then 1.
 5. Export full JSON, close the app, reopen and import; open the restored case.
    Confirm observations, visit order and historical results.

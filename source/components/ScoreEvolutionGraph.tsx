@@ -1,7 +1,22 @@
 import React, { useEffect, useRef } from "react";
 import { Chart, registerables } from "chart.js";
 import type { Visit, Evaluation } from "../model.ts";
+
 Chart.register(...registerables);
+
+function intervalLabel(visit: Visit, index: number) {
+  if (index === 0) return "Reference";
+  if (visit.intervalValue === null || !visit.intervalUnit) return "Interval missing";
+  const unit = visit.intervalUnit === "days" ? "days (legacy)" : visit.intervalUnit;
+  return `+${visit.intervalValue} ${unit}`;
+}
+
+function delta(current: number | undefined, reference: number | undefined) {
+  if (current === undefined || reference === undefined) return "—";
+  const value = current - reference;
+  return value > 0 ? `+${value}` : String(value);
+}
+
 export default function ScoreEvolutionGraph({
   visits,
   results,
@@ -11,14 +26,18 @@ export default function ScoreEvolutionGraph({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (!canvas.current) return;
+    if (!canvas.current || visits.length < 2) return;
     const chart = new Chart(canvas.current, {
       type: "line",
       data: {
+        labels: visits.map((visit, index) => [
+          index ? `FU ${index}` : "Initial",
+          intervalLabel(visit, index),
+        ]),
         datasets: (
           [
-            ["activityScore", "Activity", "#4f46e5"],
-            ["nonActivityScore", "Non-activity", "#0d9488"],
+            ["activityScore", "Activity score", "#4f46e5"],
+            ["nonActivityScore", "Chronic findings score", "#0d9488"],
           ] as const
         ).map(([key, label, color]) => ({
           label,
@@ -27,10 +46,7 @@ export default function ScoreEvolutionGraph({
           tension: 0,
           spanGaps: false,
           pointRadius: 4,
-          data: results.map((r, i) => ({
-            x: visits[i].day ?? i,
-            y: r.score?.[key] ?? null,
-          })),
+          data: results.map((result) => result.score?.[key] ?? null),
         })),
       },
       options: {
@@ -38,10 +54,7 @@ export default function ScoreEvolutionGraph({
         maintainAspectRatio: false,
         animation: false,
         scales: {
-          x: {
-            type: "linear",
-            title: { display: true, text: "Days since baseline" },
-          },
+          x: { title: { display: true, text: "Assessment sequence" } },
           y: { beginAtZero: true, title: { display: true, text: "Score" } },
         },
         plugins: { legend: { position: "top" } },
@@ -49,40 +62,71 @@ export default function ScoreEvolutionGraph({
     });
     return () => chart.destroy();
   }, [visits, results]);
+
+  if (visits.length < 2) return null;
+  const initial = results[0].score;
   return (
     <section className="bg-white rounded-xl p-6 border border-slate-200 mt-8">
-      <h2 className="text-lg font-bold">Score evolution</h2>
+      <h2 className="text-lg font-bold">Evolution over time</h2>
       <p className="text-sm text-slate-500 mb-4">
-        Each follow-up compares with the preceding visit. Incomplete visits have
-        no plotted score.
+        Each follow-up is scored against the immediately preceding CXR. Activity
+        and chronic findings remain separate scores and are never added together.
+        Incomplete assessments are not plotted.
       </p>
-      <div style={{ height: 300 }}>
+      <div style={{ height: 320 }}>
         <canvas
           ref={canvas}
           role="img"
-          aria-label="RTBES scores against elapsed days"
+          aria-label="Separate RTBES activity and chronic findings score trajectories"
         />
       </div>
-      <table className="w-full text-sm mt-4">
-        <thead>
-          <tr>
-            <th>Visit</th>
-            <th>Day</th>
-            <th>Activity</th>
-            <th>Non-activity</th>
-          </tr>
-        </thead>
-        <tbody>
-          {results.map((r, i) => (
-            <tr key={visits[i].id} className="text-center border-t">
-              <td>{i ? `FU ${i}` : "Baseline"}</td>
-              <td>{visits[i].day ?? "—"}</td>
-              <td>{r.score?.activityScore ?? "—"}</td>
-              <td>{r.score?.nonActivityScore ?? "—"}</td>
+      <div className="overflow-x-auto mt-5">
+        <table className="w-full text-sm min-w-[760px]">
+          <thead>
+            <tr>
+              <th>Assessment</th>
+              <th>Since previous CXR</th>
+              <th>Activity</th>
+              <th>Δ previous</th>
+              <th>Δ initial</th>
+              <th>Chronic findings</th>
+              <th>Δ previous</th>
+              <th>Δ initial</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {results.map((result, index) => {
+              const score = result.score;
+              const previous = index > 0 ? results[index - 1].score : null;
+              return (
+                <tr key={visits[index].id} className="text-center border-t">
+                  <td>{index ? `Follow-up ${index}` : "Initial assessment"}</td>
+                  <td>{intervalLabel(visits[index], index)}</td>
+                  <td>{score?.activityScore ?? "—"}</td>
+                  <td>
+                    {index
+                      ? delta(score?.activityScore, previous?.activityScore)
+                      : "—"}
+                  </td>
+                  <td>{delta(score?.activityScore, initial?.activityScore)}</td>
+                  <td>{score?.nonActivityScore ?? "—"}</td>
+                  <td>
+                    {index
+                      ? delta(
+                          score?.nonActivityScore,
+                          previous?.nonActivityScore,
+                        )
+                      : "—"}
+                  </td>
+                  <td>
+                    {delta(score?.nonActivityScore, initial?.nonActivityScore)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

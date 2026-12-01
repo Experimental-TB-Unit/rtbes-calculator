@@ -81,12 +81,13 @@ try {
   await page
     .getByRole("button", { name: "Save case on this device", exact: true })
     .click();
-  for (const [day, activity] of [
+  for (const [interval, activity] of [
     [10, 2],
     [20, 1],
   ]) {
     await page.getByRole("button", { name: "+ Add follow-up" }).click();
-    await page.getByLabel("Elapsed days since baseline").fill(String(day));
+    await page.getByLabel("Time since previous CXR", { exact: true }).fill(String(interval));
+    await page.getByLabel("Time unit since previous CXR").selectOption("weeks");
     await page
       .getByRole("button", {
         name: "Copy preceding findings as unchanged — then review",
@@ -175,7 +176,9 @@ try {
       .count(),
     1,
   );
-  await page.getByRole("button", { name: "Baseline ✓", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Initial assessment ✓", exact: true })
+    .click();
   await page
     .getByLabel("Cavities Right upper lung zone status", { exact: true })
     .selectOption("absent");
@@ -212,7 +215,8 @@ try {
     .check();
   await page.getByTestId("activity-score").filter({ hasText: "0" }).waitFor();
   await page.getByRole("button", { name: "+ Add follow-up" }).click();
-  await page.getByLabel("Elapsed days since baseline").fill("10");
+  await page.getByLabel("Time since previous CXR", { exact: true }).fill("10");
+  await page.getByLabel("Time unit since previous CXR").selectOption("weeks");
   await page
     .getByRole("button", {
       name: /No other activity findings/,

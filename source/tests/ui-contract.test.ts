@@ -7,6 +7,10 @@ const selector = readFileSync(
   new URL("../components/QuadrantSelector.tsx", import.meta.url),
   "utf8",
 );
+const graph = readFileSync(
+  new URL("../components/ScoreEvolutionGraph.tsx", import.meta.url),
+  "utf8",
+);
 
 test("untouched findings remain not assessed and errors stay visible", () => {
   assert.match(app, /Not assessed/);
@@ -20,6 +24,8 @@ test("bulk absence is explicit, separated by score component and protects prior 
   assert.match(app, /results\[index - 1\].*items\[f\.id\]/s);
   assert.match(app, /No other activity findings/);
   assert.match(app, /No other chronic findings/);
+  assert.match(app, /Undo automatic absence marking/);
+  assert.match(app, /bulkAbsentUndo/);
 });
 
 test("activity precedes chronicity in one vertical flow", () => {
@@ -31,4 +37,21 @@ test("lung-zone controls use RU LU RL LL in clinical reading order", () => {
   assert.match(selector, /\["RS", "LS", "RI", "LI"\]/);
   for (const code of ["RU", "LU", "RL", "LL"])
     assert.match(selector, new RegExp(`\\b${code}\\b`));
+});
+
+test("visit timing uses a reference CXR and required interval from the preceding CXR", () => {
+  assert.match(app, /Initial reference CXR/);
+  assert.match(app, /Time since previous CXR \(required\)/);
+  assert.match(app, /Weeks/);
+  assert.match(app, /Months/);
+  assert.doesNotMatch(app, /Elapsed days since baseline/);
+});
+
+test("longitudinal view keeps the two scores separate and shows both deltas", () => {
+  assert.match(graph, /Evolution over time/);
+  assert.match(graph, /Activity score/);
+  assert.match(graph, /Chronic findings score/);
+  assert.match(graph, /Δ previous/);
+  assert.match(graph, /Δ initial/);
+  assert.match(graph, /never added together/);
 });

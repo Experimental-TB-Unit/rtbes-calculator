@@ -80,6 +80,9 @@ export default function App() {
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>(
     {},
   );
+  const [bulkAbsentUndo, setBulkAbsentUndo] = useState<Record<string, string[]>>(
+    {},
+  );
   const [analyticsConsent, setAnalyticsConsent] = useState(
     getAnalyticsConsent,
   );
@@ -144,7 +147,22 @@ export default function App() {
     }));
   }
   function updateObservation(id: string, o: Observation) {
+    forgetBulkUndo([id]);
     updateVisit({ observations: { ...visit.observations, [id]: o } });
+  }
+  function bulkUndoKey(group: Group) {
+    return `${visit.id}:${group}`;
+  }
+  function forgetBulkUndo(ids: string[]) {
+    setBulkAbsentUndo((current) => {
+      const next = { ...current };
+      for (const [key, changed] of Object.entries(next)) {
+        const remaining = changed.filter((id) => !ids.includes(id));
+        if (remaining.length) next[key] = remaining;
+        else delete next[key];
+      }
+      return next;
+    });
   }
   function makeSaved(): CaseRecord {
     validateRecord(record);
@@ -375,6 +393,7 @@ export default function App() {
             const observations = clone(visit.observations);
             for (const f of itemFields)
               observations[f.id] = { status: "absent", value: 0 };
+            forgetBulkUndo(itemFields.map((f) => f.id));
             updateVisit({ observations });
             setExpandedCards((old) => ({ ...old, [key]: false }));
           };
@@ -447,6 +466,7 @@ export default function App() {
                           : "absent",
                         value: data[q] ? 2 : 0,
                       };
+                    forgetBulkUndo(itemFields.map((f) => f.id));
                     updateVisit({ observations });
                     setNotice(
                       `For ${label}, selected zones were recorded as ${baseline ? "present" : "new"} and the remaining zones as absent.`,
@@ -467,7 +487,25 @@ export default function App() {
     );
   }
   function markUnassessedAbsent(group: Group) {
+    const key = bulkUndoKey(group);
+    const undoIds = bulkAbsentUndo[key];
     const observations = clone(visit.observations);
+    if (undoIds?.length) {
+      for (const id of undoIds)
+        if (
+          observations[id]?.status === "absent" &&
+          observations[id]?.value === 0
+        )
+          observations[id] = { value: null, status: "unreviewed" };
+      updateVisit({ observations });
+      setBulkAbsentUndo((current) => {
+        const next = { ...current };
+        delete next[key];
+        return next;
+      });
+      return;
+    }
+    const changed: string[] = [];
     for (const f of fields)
       if (f.group === group && observations[f.id].status === "unreviewed") {
         if (
@@ -476,8 +514,11 @@ export default function App() {
         )
           continue;
         observations[f.id] = { value: 0, status: "absent" };
+        changed.push(f.id);
       }
     updateVisit({ observations });
+    if (changed.length)
+      setBulkAbsentUndo((current) => ({ ...current, [key]: changed }));
   }
   function copyPrevious() {
     const previous = record.visits[index - 1];
@@ -492,6 +533,7 @@ export default function App() {
         },
       ]),
     ) as Record<string, Observation>;
+    forgetBulkUndo(fields.map((f) => f.id));
     updateVisit({ observations });
   }
   async function readImport(file: File) {
@@ -506,8 +548,8 @@ export default function App() {
     );
   }
   const comparison = baseline
-    ? "Baseline assessment"
-    : `Compared with ${index === 1 ? "baseline" : `FU ${index - 1}`} (day ${record.visits[index - 1].day ?? "?"})`;
+    ? "Initial assessment · reference CXR"
+    : `Compared with ${index === 1 ? "the initial reference CXR" : `follow-up ${index - 1}`}`;
   const pendingByGroup = (group: Group) =>
     fields.filter(
       (f) =>
@@ -534,7 +576,7 @@ export default function App() {
               will be collected.
             </p>
             <p className="text-xs text-slate-500 mt-3">
-              We count only visits to the calculator and completed baseline or
+              We count only visits to the calculator and completed initial or
               follow-up assessments. The calculator works fully if you decline.
             </p>
             <div className="grid sm:grid-cols-2 gap-3 mt-5">
@@ -658,7 +700,7 @@ export default function App() {
             {analyticsAvailable && (
               <li>
                 Anonymous analytics are optional and cover only page visits and
-                completed baseline or follow-up assessments. Statistics include
+                completed initial or follow-up assessments. Statistics include
                 only users who accept.
               </li>
             )}
@@ -958,7 +1000,7 @@ export default function App() {
                 className={`px-5 py-4 whitespace-nowrap text-sm font-semibold border-b-2 ${i === index ? "border-indigo-600 text-indigo-700 bg-indigo-50" : "border-transparent text-slate-500"}`}
                 onClick={() => setIndex(i)}
               >
-                {i ? `Follow-up ${i}` : "Baseline"}{" "}
+                {i ? `Follow-up ${i}` : "Initial assessment"}{" "}
                 {results[i].score ? "✓" : "·"}
               </button>
             ))}
@@ -975,23 +1017,62 @@ export default function App() {
           <div className="p-4 sm:p-6 bg-slate-50/30">
             <h2 className="font-semibold mb-4">{comparison}</h2>
             <div className="grid sm:grid-cols-3 gap-4 mb-5">
-              <label className="text-sm">
-                Elapsed days since baseline
-                <input
-                  className="field mt-1"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={visit.day ?? ""}
-                  disabled={baseline}
-                  onChange={(e) =>
-                    updateVisit({
-                      day:
-                        e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
-                />
-              </label>
+              {baseline ? (
+                <div className="text-sm">
+                  <span className="text-xs text-slate-500">Assessment time</span>
+                  <p className="mt-2 font-semibold">Initial reference CXR</p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    This is the first CXR entered here; it does not have to be
+                    the patient&apos;s clinical baseline.
+                  </p>
+                </div>
+              ) : (
+                <fieldset className="text-sm">
+                  <legend>Time since previous CXR (required)</legend>
+                  <div className="grid grid-cols-2 gap-2 mt-1">
+                    <input
+                      className="field"
+                      aria-label="Time since previous CXR"
+                      type="number"
+                      min="0.1"
+                      step="0.1"
+                      value={visit.intervalValue ?? ""}
+                      onChange={(e) =>
+                        updateVisit({
+                          intervalValue:
+                            e.target.value === ""
+                              ? null
+                              : Number(e.target.value),
+                        })
+                      }
+                    />
+                    <select
+                      className="field"
+                      aria-label="Time unit since previous CXR"
+                      value={visit.intervalUnit}
+                      onChange={(e) =>
+                        updateVisit({
+                          intervalUnit: e.target.value as Visit["intervalUnit"],
+                          day: null,
+                        })
+                      }
+                    >
+                      <option value="">Select unit</option>
+                      <option value="weeks">Weeks</option>
+                      <option value="months">Months</option>
+                      {visit.intervalUnit === "days" && (
+                        <option value="days">Legacy value in days</option>
+                      )}
+                    </select>
+                  </div>
+                  {visit.intervalUnit === "days" && (
+                    <p className="text-xs text-amber-800 mt-1">
+                      Imported from RC5. Change this approximate interval to
+                      weeks or months when known.
+                    </p>
+                  )}
+                </fieldset>
+              )}
               <label className="text-sm">
                 Analyst code (optional; no name)
                 <input
@@ -1064,9 +1145,9 @@ export default function App() {
               )}
             </div>
             <p className="text-xs text-slate-600 -mt-3 mb-6">
-              On a baseline diagram, selected zones are recorded as present and
-              the other zones for that finding as absent. You can change any
-              zone afterwards.
+              On the initial reference CXR, selected zones are recorded as
+              present and the other zones for that finding as absent. You can
+              change any zone afterwards.
             </p>
             <div>
               <section>
@@ -1079,9 +1160,9 @@ export default function App() {
                   )}
                 </h3>
                 <p className="text-xs text-slate-600 mb-3">
-                  At baseline, record every active finding and affected lung
-                  zone. At follow-up, compare each item with the immediately
-                  preceding valid radiograph. New findings take their baseline
+                  On the initial reference CXR, record every active finding and
+                  affected lung zone. At follow-up, compare each item with the immediately
+                  preceding valid radiograph. New findings take their initial
                   value; no change keeps the preceding score; improvement
                   divides it by 2; worsening multiplies it by 2; and resolution
                   scores 0. Miliary TB is a global item capped at 16.
@@ -1102,7 +1183,7 @@ export default function App() {
                   Pleural effusion
                 </h4>
                 <p className="text-xs text-slate-600 mb-3">
-                  At baseline, or when an effusion appears de novo, select its
+                  On the initial reference CXR, or when an effusion appears de novo, select its
                   type. When it was already present, score follow-up evolution
                   from the preceding visit: no change, improved (÷2), worsened
                   (×2) or resolved (0).
@@ -1116,8 +1197,9 @@ export default function App() {
                   className="action mt-5 no-print"
                   onClick={() => markUnassessedAbsent("activity")}
                 >
-                  No other activity findings — mark eligible unselected items
-                  as absent
+                  {bulkAbsentUndo[bulkUndoKey("activity")]?.length
+                    ? "Undo automatic absence marking"
+                    : "No other activity findings — mark eligible unselected items as absent"}
                 </button>
               </section>
               <section className="mt-10 pt-8 border-t border-slate-200">
@@ -1176,8 +1258,9 @@ export default function App() {
                   className="action mt-5 no-print"
                   onClick={() => markUnassessedAbsent("chronicity")}
                 >
-                  No other chronic findings — mark eligible unselected items as
-                  absent
+                  {bulkAbsentUndo[bulkUndoKey("chronicity")]?.length
+                    ? "Undo automatic absence marking"
+                    : "No other chronic findings — mark eligible unselected items as absent"}
                 </button>
               </section>
             </div>

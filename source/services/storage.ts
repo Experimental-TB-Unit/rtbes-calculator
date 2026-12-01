@@ -1,5 +1,5 @@
 import type { CaseRecord } from "../model.ts";
-import { validateRecord } from "./engine.ts";
+import { migrateLegacyRecord, validateRecord } from "./engine.ts";
 const DB = "RTBES-v1-schema3";
 async function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -38,8 +38,9 @@ export async function loadLocal(): Promise<CaseRecord[]> {
     t.oncomplete = () => {
       db.close();
       try {
-        (r.result as unknown[]).forEach(validateRecord);
-        resolve(r.result);
+        const migrated = (r.result as unknown[]).map(migrateLegacyRecord);
+        migrated.forEach(validateRecord);
+        resolve(migrated as CaseRecord[]);
       } catch (e) {
         reject(e);
       }

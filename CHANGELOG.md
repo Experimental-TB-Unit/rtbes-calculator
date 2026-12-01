@@ -1,4 +1,18 @@
-# Changes in 1.0.0 release candidate 5
+# Changes in 1.0.0 release candidate 6
+
+- Renames the first radiograph as the initial assessment/reference CXR; it is
+  no longer presented as necessarily being the clinical baseline.
+- Replaces exact elapsed days with a required interval from the immediately
+  preceding CXR, entered in weeks or months.
+- Adds a longitudinal line graph and table showing the two separate score
+  trajectories, with changes from the preceding and initial assessments.
+- Makes the automatic “mark eligible unselected items as absent” action
+  reversible without changing manually assessed findings.
+- Migrates locally saved RC5 timing metadata without changing observations,
+  scores or any scoring rule.
+- Does not change the scoring-engine version.
+
+## Changes in 1.0.0 release candidate 5
 
 - Adds collapsible parenchymal finding cards with explicit states: not
   assessed, evolution required, incomplete, present and absent.

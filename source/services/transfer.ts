@@ -8,8 +8,12 @@ import {
   newCase,
   newVisit,
 } from "../model.ts";
-import type { Backup, CaseRecord, Observation } from "../model.ts";
-import { calculateSeries, validateRecord } from "./engine.ts";
+import type { Backup, CaseRecord, Observation, Visit } from "../model.ts";
+import {
+  calculateSeries,
+  migrateLegacyRecord,
+  validateRecord,
+} from "./engine.ts";
 
 export function makeBackup(records: CaseRecord[]): Backup {
   records.forEach(validateRecord);
@@ -40,6 +44,12 @@ export function parseBackup(text: string): Backup {
     keys.some((k) => !(k in b))
   )
     throw Error("Not an RTBES backup.");
+  if (b.schemaVersion === 3) {
+    b.records = b.records.map((record) =>
+      migrateLegacyRecord(record),
+    ) as CaseRecord[];
+    b.schemaVersion = SCHEMA_VERSION;
+  }
   if (
     b.schemaVersion !== SCHEMA_VERSION ||
     !COMPATIBLE_SCORING_VERSIONS.includes(b.scoringVersion)
@@ -88,7 +98,8 @@ export function download(name: string, content: BlobPart, type: string) {
 const columns = [
   "case_id",
   "visit_index",
-  "day",
+  "interval_value",
+  "interval_unit",
   "age",
   "sex",
   "quality",
@@ -113,7 +124,8 @@ export async function makeWorkbook(
         sheet.addRow([
           r.id,
           index,
-          v.day,
+          v.intervalValue,
+          v.intervalUnit,
           r.age,
           r.sex,
           Number(v.quality),
@@ -136,7 +148,7 @@ export async function makeWorkbook(
     c.width = 21;
   });
   sheet.views = [{ state: "frozen", ySplit: 1 }];
-  sheet.autoFilter = { from: "A1", to: "L1" };
+  sheet.autoFilter = { from: "A1", to: "M1" };
   const info = book.addWorksheet("Instructions");
   [
     ["RTBES", APP_VERSION, SCORING_VERSION],
@@ -153,12 +165,12 @@ export async function makeWorkbook(
       "Use the generated RT- code only. Do not enter names, clinical record numbers or dates of birth.",
     ],
     [
-      "day = elapsed days since baseline. Baseline = 0. Follow-ups must be strictly later.",
+      "For each follow-up, interval_value and interval_unit record the required time since the immediately previous CXR. Use weeks or months. The initial reference CXR has both cells blank.",
     ],
     [
       "quality, standing, reviewed: 0 or 1. Set reviewed=1 only after professional assessment.",
     ],
-    ["Baseline: absent (value 0) or present (value from Field rules)."],
+    ["Initial reference CXR: absent (value 0) or present (value from Field rules)."],
     [
       "Follow-up: absent, new, unchanged, improved, worsened, resolved. Rules depend on item and previous score.",
     ],
@@ -181,7 +193,7 @@ export async function makeWorkbook(
       "The download is unencrypted. Keep files on approved protected institutional storage.",
     ],
     [
-      "Template contains a SYNTHETIC draft baseline; replace it with observations, never assume absent by default.",
+      "Template contains a SYNTHETIC draft initial assessment; replace it with observations, never assume absent by default.",
     ],
   ].forEach((row) => info.addRow(row));
   info.getColumn(1).width = 135;
@@ -212,7 +224,8 @@ export async function makeWorkbook(
     results.addRow([
       "case_id",
       "visit_index",
-      "day",
+      "interval_value",
+      "interval_unit",
       "activity",
       "non_activity",
       "status",
@@ -224,7 +237,8 @@ export async function makeWorkbook(
         results.addRow([
           r.id,
           i,
-          r.visits[i].day,
+          r.visits[i].intervalValue,
+          r.visits[i].intervalUnit,
           e.score?.activityScore ?? null,
           e.score?.nonActivityScore ?? null,
           e.errors.join("; "),
@@ -272,7 +286,8 @@ export async function readWorkbook(buffer: ArrayBuffer): Promise<CaseRecord[]> {
       const [
         id,
         index,
-        day,
+        intervalValue,
+        intervalUnit,
         age,
         sex,
         quality,
@@ -293,6 +308,14 @@ export async function readWorkbook(buffer: ArrayBuffer): Promise<CaseRecord[]> {
         throw Error("Invalid case/visit index.");
       if (typeof field !== "string" || !fields.some((f) => f.id === field))
         throw Error("Unknown field.");
+      if (
+        index === 0
+          ? intervalValue !== null || ![null, ""].includes(intervalUnit as null | string)
+          : typeof intervalValue !== "number" ||
+            intervalValue <= 0 ||
+            !["weeks", "months"].includes(intervalUnit as string)
+      )
+        throw Error("Use a positive interval in weeks or months for each follow-up.");
       if (![quality, standing, reviewed].every((v) => v === 0 || v === 1))
         throw Error("Assessment checks must be 0 or 1.");
       const key = `${id}/${index}/${field}`;
@@ -311,7 +334,8 @@ export async function readWorkbook(buffer: ArrayBuffer): Promise<CaseRecord[]> {
         throw Error("Demographics differ within the same case.");
       const visitKey = `${id}/${index}`;
       const signature = JSON.stringify([
-        day,
+        intervalValue,
+        intervalUnit,
         quality,
         standing,
         reviewed,
@@ -322,7 +346,8 @@ export async function readWorkbook(buffer: ArrayBuffer): Promise<CaseRecord[]> {
       meta.set(visitKey, signature);
       if (!r.visits[index]) {
         const v = newVisit(index === 0);
-        v.day = day as number | null;
+        v.intervalValue = intervalValue as number | null;
+        v.intervalUnit = (intervalUnit ?? "") as Visit["intervalUnit"];
         v.quality = quality === 1;
         v.standing = standing === 1;
         v.reviewed = reviewed === 1;

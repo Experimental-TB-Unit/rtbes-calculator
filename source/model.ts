@@ -1,10 +1,10 @@
-export const APP_VERSION = "1.0.0-rc5";
+export const APP_VERSION = "1.0.0-rc6";
 export const SCORING_VERSION = "RTBES-SOP-1.0-2026-10-22";
 export const LEGACY_TOTAL_SCORING_VERSION = "RTBES-2026-10-14-review.1";
 export const COMPATIBLE_SCORING_VERSIONS = [
   SCORING_VERSION,
 ];
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const quadrants = ["RS", "RI", "LS", "LI"] as const;
 export type Quadrant = (typeof quadrants)[number];
 export type QuadrantData = Record<Quadrant, boolean>;
@@ -121,7 +121,10 @@ export const fields: Field[] = [
 ];
 export interface Visit {
   id: string;
+  /** Retained only to migrate RC5 records that used cumulative elapsed days. */
   day: number | null;
+  intervalValue: number | null;
+  intervalUnit: "" | "weeks" | "months" | "days";
   analystCode: string;
   quality: boolean;
   standing: boolean;
@@ -179,6 +182,8 @@ export function newVisit(baseline = false): Visit {
   return {
     id: randomUUID(),
     day: baseline ? 0 : null,
+    intervalValue: null,
+    intervalUnit: "",
     analystCode: "",
     quality: false,
     standing: false,

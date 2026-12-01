@@ -20,18 +20,23 @@ declaració d'ús assistencial requerirà una avaluació reguladora específica.
    LU/LL = zona pulmonar superior/inferior esquerra. A la fila superior hi ha
    RU/LU i a la inferior, RL/LL. El dret del pacient apareix a l'esquerra del
    dibuix, segons la visualització habitual d'una CXR.
-5. El botó «Mark all remaining findings as absent» només s'ha de
+5. El botó «No other … findings — mark eligible unselected items as absent» només s'ha de
    prémer si has comprovat que els signes pendents són absents. No és una
-   detecció automàtica. Als seguiments no esborra signes prèviament presents.
+   detecció automàtica. Es pot desfer immediatament i als seguiments no esborra
+   signes prèviament presents.
 6. Confirma que has completat l'avaluació. Només llavors, si totes les
    comprovacions són vàlides, apareixen els dos scores independents:
    activitat i troballes cròniques.
 
 ## Seguiments
 
-Pots afegir els seguiments necessaris. Introdueix els dies transcorreguts
-des del basal, en ordre creixent. Cada seguiment es compara amb **l'anterior**,
-no sempre amb el basal. Els canvis del parènquima es registren per quadrant.
+La primera CXR és l'avaluació inicial de referència de la calculadora; no ha de
+coincidir necessàriament amb el basal clínic del pacient. Pots afegir els
+seguiments necessaris. A cada seguiment, introdueix obligatòriament el temps
+des de la CXR anterior en setmanes o mesos. Cada seguiment es compara amb
+**l'anterior**. Els canvis del parènquima es registren per quadrant. A partir de
+dues CXR, la gràfica i la taula mostren tota la trajectòria, mantenint sempre
+separats l'score d'activitat i el de troballes cròniques.
 
 «Copy preceding findings as unchanged» copia les observacions anteriors per
 facilitar-ne la revisió. No confirma que hagis llegit la nova radiografia.

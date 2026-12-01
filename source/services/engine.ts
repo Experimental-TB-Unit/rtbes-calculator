@@ -75,19 +75,13 @@ export function calculateSeries(visits: Visit[]): Evaluation[] {
       );
     if (!visit.reviewed) errors.push("Assessment is not confirmed complete.");
     if (
-      visit.day === null ||
-      !Number.isFinite(visit.day) ||
-      visit.day < 0 ||
-      (index === 0 && visit.day !== 0)
-    )
-      errors.push("Enter valid elapsed days (baseline = 0).");
-    if (
       index > 0 &&
-      (visit.day === null ||
-        visits[index - 1].day === null ||
-        visit.day <= visits[index - 1].day!)
+      (visit.intervalValue === null ||
+        !Number.isFinite(visit.intervalValue) ||
+        visit.intervalValue <= 0 ||
+        !["weeks", "months", "days"].includes(visit.intervalUnit))
     )
-      errors.push("Follow-up day must be later than the preceding visit.");
+      errors.push("Enter the time since the previous CXR in weeks or months.");
     const previous = index > 0 ? output[index - 1].score : null;
     if (index > 0 && !previous)
       errors.push(
@@ -139,6 +133,45 @@ export function inputOnly(record: CaseRecord) {
   return JSON.stringify(input);
 }
 
+/**
+ * Adds RC6 interval metadata to an RC5 record without changing observations or
+ * scores. Historical cumulative days are preserved as per-visit day intervals
+ * and remain editable in the new interface.
+ */
+export function migrateLegacyRecord(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const record = structuredClone(value) as Record<string, unknown>;
+  const visitGroups: unknown[] = [];
+  if (Array.isArray(record.visits)) visitGroups.push(record.visits);
+  if (Array.isArray(record.history))
+    for (const snapshot of record.history)
+      if (
+        snapshot &&
+        typeof snapshot === "object" &&
+        Array.isArray((snapshot as Record<string, unknown>).observations)
+      )
+        visitGroups.push((snapshot as Record<string, unknown>).observations);
+  for (const group of visitGroups) {
+    const visits = group as Array<Record<string, unknown>>;
+    visits.forEach((visit, index) => {
+      if (!("intervalValue" in visit)) {
+        const current = typeof visit.day === "number" ? visit.day : null;
+        const previous =
+          index > 0 && typeof visits[index - 1]?.day === "number"
+            ? (visits[index - 1].day as number)
+            : null;
+        visit.intervalValue =
+          index > 0 && current !== null && previous !== null && current > previous
+            ? current - previous
+            : null;
+      }
+      if (!("intervalUnit" in visit))
+        visit.intervalUnit = index > 0 && visit.intervalValue !== null ? "days" : "";
+    });
+  }
+  return record;
+}
+
 export function validateRecord(value: unknown): asserts value is CaseRecord {
   const r = value as CaseRecord;
   if (!r || typeof r !== "object" || Array.isArray(r))
@@ -178,6 +211,8 @@ export function validateRecord(value: unknown): asserts value is CaseRecord {
       exact(v, [
         "id",
         "day",
+        "intervalValue",
+        "intervalUnit",
         "analystCode",
         "quality",
         "standing",
@@ -198,6 +233,13 @@ export function validateRecord(value: unknown): asserts value is CaseRecord {
         throw Error("Use an analyst code, not a name.");
       if (v.day !== null && (!Number.isFinite(v.day) || v.day < 0))
         throw Error("Invalid elapsed day.");
+      if (
+        v.intervalValue !== null &&
+        (!Number.isFinite(v.intervalValue) || v.intervalValue <= 0)
+      )
+        throw Error("Invalid interval since previous CXR.");
+      if (!["", "weeks", "months", "days"].includes(v.intervalUnit))
+        throw Error("Invalid interval unit.");
       if (
         ["quality", "standing", "reviewed"].some(
           (k) => typeof v[k as "quality"] !== "boolean",
