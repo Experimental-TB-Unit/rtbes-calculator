@@ -129,7 +129,7 @@ try {
     1,
   );
   const xlsxEvent = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export Excel", exact: true }).click();
+  await page.getByRole("button", { name: "Export current case to Excel", exact: true }).click();
   const xlsx = await xlsxEvent;
   await xlsx.saveAs(resolve(folder, "roundtrip.xlsx"));
   await page

@@ -14,6 +14,11 @@ import {
   migrateLegacyRecord,
   validateRecord,
 } from "./engine.ts";
+import {
+  assessmentLabel,
+  findingsText,
+  intervalLabel,
+} from "./report.ts";
 
 export function makeBackup(records: CaseRecord[]): Backup {
   records.forEach(validateRecord);
@@ -115,6 +120,71 @@ export async function makeWorkbook(
   template = false,
 ): Promise<ArrayBuffer> {
   const book = new ExcelJS.Workbook();
+  book.creator = "RTBES Calculator";
+  book.subject = "Separate RTBES activity and chronic findings scores";
+
+  if (!template) {
+    const summary = book.addWorksheet("Summary", {
+      views: [{ state: "frozen", ySplit: 1 }],
+    });
+    summary.addRow([
+      "case_code",
+      "assessment",
+      "time_since_previous_CXR",
+      "activity_score",
+      "activity_findings",
+      "chronic_findings_score",
+      "chronic_findings",
+      "assessment_status",
+      "app_version",
+      "scoring_version",
+    ]);
+    for (const record of records) {
+      const results = calculateSeries(record.visits);
+      results.forEach((evaluation, index) => {
+        const visit = record.visits[index];
+        summary.addRow([
+          record.id,
+          assessmentLabel(index),
+          intervalLabel(visit, index),
+          evaluation.score?.activityScore ?? null,
+          evaluation.score
+            ? findingsText(visit, evaluation, "activity")
+            : "Incomplete assessment",
+          evaluation.score?.nonActivityScore ?? null,
+          evaluation.score
+            ? findingsText(visit, evaluation, "chronicity")
+            : "Incomplete assessment",
+          evaluation.errors.length ? evaluation.errors.join("; ") : "Complete",
+          APP_VERSION,
+          SCORING_VERSION,
+        ]);
+      });
+    }
+    summary.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+    summary.getRow(1).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF4338CA" },
+    };
+    summary.columns = [
+      { width: 20 },
+      { width: 20 },
+      { width: 30 },
+      { width: 16 },
+      { width: 55 },
+      { width: 23 },
+      { width: 55 },
+      { width: 36 },
+      { width: 16 },
+      { width: 28 },
+    ];
+    summary.getColumn(5).alignment = { wrapText: true, vertical: "top" };
+    summary.getColumn(7).alignment = { wrapText: true, vertical: "top" };
+    summary.getColumn(8).alignment = { wrapText: true, vertical: "top" };
+    summary.autoFilter = { from: "A1", to: "J1" };
+  }
+
   const sheet = book.addWorksheet("Observations");
   sheet.addRow(columns);
   for (const r of records)
@@ -159,7 +229,10 @@ export async function makeWorkbook(
       "Results contain two separate scores: activity and non-activity. They must not be added.",
     ],
     [
-      "One row per field per visit. Every field is required. Keep visit_index consecutive, starting at 0.",
+      "Summary is the clinician-facing view: one row per CXR. Observations is the technical long-format table used for validated re-import.",
+    ],
+    [
+      "In Observations there is one row per field per visit. Every field is required. Keep visit_index consecutive, starting at 0.",
     ],
     [
       "Use the generated RT- code only. Do not enter names, clinical record numbers or dates of birth.",
@@ -219,34 +292,6 @@ export async function makeWorkbook(
   rules.columns.forEach((c) => {
     c.width = 30;
   });
-  if (!template) {
-    const results = book.addWorksheet("Results");
-    results.addRow([
-      "case_id",
-      "visit_index",
-      "interval_value",
-      "interval_unit",
-      "activity",
-      "non_activity",
-      "status",
-      "app_version",
-      "scoring_version",
-    ]);
-    for (const r of records)
-      calculateSeries(r.visits).forEach((e, i) =>
-        results.addRow([
-          r.id,
-          i,
-          r.visits[i].intervalValue,
-          r.visits[i].intervalUnit,
-          e.score?.activityScore ?? null,
-          e.score?.nonActivityScore ?? null,
-          e.errors.join("; "),
-          APP_VERSION,
-          SCORING_VERSION,
-        ]),
-      );
-  }
   return (await book.xlsx.writeBuffer()) as unknown as ArrayBuffer;
 }
 export function templateCase(): CaseRecord {

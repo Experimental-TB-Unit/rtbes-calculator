@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Chart, registerables } from "chart.js";
 import type { Visit, Evaluation } from "../model.ts";
 
@@ -20,11 +20,14 @@ function delta(current: number | undefined, reference: number | undefined) {
 export default function ScoreEvolutionGraph({
   visits,
   results,
+  caseId,
 }: {
   visits: Visit[];
   results: Evaluation[];
+  caseId: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [imageNotice, setImageNotice] = useState("");
   useEffect(() => {
     if (!canvas.current || visits.length < 2) return;
     const chart = new Chart(canvas.current, {
@@ -63,6 +66,42 @@ export default function ScoreEvolutionGraph({
     return () => chart.destroy();
   }, [visits, results]);
 
+  function chartBlob(): Promise<Blob> {
+    return new Promise((resolve, reject) => {
+      if (!canvas.current) return reject(Error("Chart is not available."));
+      canvas.current.toBlob((blob) =>
+        blob ? resolve(blob) : reject(Error("Could not create the chart image.")),
+      );
+    });
+  }
+
+  async function downloadChart() {
+    try {
+      const blob = await chartBlob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${caseId.replace(/[^-a-zA-Z0-9_]/g, "_")}-RTBES-evolution.png`;
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      setImageNotice("Chart image download requested.");
+    } catch (error) {
+      setImageNotice((error as Error).message);
+    }
+  }
+
+  async function copyChart() {
+    try {
+      if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined")
+        throw Error("Image copying is not supported by this browser. Download the PNG instead.");
+      const blob = await chartBlob();
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      setImageNotice("Chart copied to the clipboard.");
+    } catch (error) {
+      setImageNotice((error as Error).message);
+    }
+  }
+
   if (visits.length < 2) return null;
   const initial = results[0].score;
   return (
@@ -79,6 +118,15 @@ export default function ScoreEvolutionGraph({
           role="img"
           aria-label="Separate RTBES activity and chronic findings score trajectories"
         />
+      </div>
+      <div className="flex flex-wrap gap-2 mt-4 no-print">
+        <button className="action" onClick={() => void downloadChart()}>
+          Download chart as PNG
+        </button>
+        <button className="action" onClick={() => void copyChart()}>
+          Copy chart
+        </button>
+        {imageNotice && <span className="text-xs self-center">{imageNotice}</span>}
       </div>
       <div className="overflow-x-auto mt-5">
         <table className="w-full text-sm min-w-[760px]">

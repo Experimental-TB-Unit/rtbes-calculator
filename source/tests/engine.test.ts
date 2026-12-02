@@ -463,16 +463,17 @@ test("Excel round trip produces identical current observations and scores", asyn
   const bytes = await makeWorkbook([r]);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes);
-  const resultHeaders = (book.getWorksheet("Results")!.getRow(1).values as unknown[])
+  const resultHeaders = (book.getWorksheet("Summary")!.getRow(1).values as unknown[])
     .slice(1);
   assert.deepEqual(resultHeaders, [
-    "case_id",
-    "visit_index",
-    "interval_value",
-    "interval_unit",
-    "activity",
-    "non_activity",
-    "status",
+    "case_code",
+    "assessment",
+    "time_since_previous_CXR",
+    "activity_score",
+    "activity_findings",
+    "chronic_findings_score",
+    "chronic_findings",
+    "assessment_status",
     "app_version",
     "scoring_version",
   ]);

@@ -40,11 +40,17 @@ for the current source-code and commercial-use notice.
 
 ## Technical verification
 
-Version 1.0.0-rc7 passes 38 deterministic scoring and file-transfer tests plus
-eight clinician-facing interface contract tests. The
+Version 1.0.0-rc8 passes 39 deterministic scoring and file-transfer tests plus
+12 clinician-facing interface contract tests. The
 static build is responsive and contains no image upload, telemetry or central
 patient database. See [`VERIFICATION.md`](VERIFICATION.md) for the exact scope
 and outstanding release checks.
+
+The saved-case area now includes search, case counts and backup reminders.
+Excel opens with a clinician-facing summary containing one row per CXR; the
+technical long-format observations remain available for validated re-import.
+The current case can also be printed or saved as a clinical PDF report, and
+the longitudinal chart can be downloaded or copied as a PNG.
 
 Anonymous usage analytics are prepared but disabled in this package. They
 become available only after an authorised Plausible domain is configured; see

@@ -1,6 +1,6 @@
-# Verification of RTBES 1.0.0-rc7
+# Verification of RTBES 1.0.0-rc8
 
-Date: 1 December 2026. All fixtures and screenshots use generated synthetic
+Date: 2 December 2026. All fixtures and screenshots use generated synthetic
 cases. No patient record is included. These are software tests, not clinical
 validation or regulatory conformity assessment.
 
@@ -10,7 +10,7 @@ validation or regulatory conformity assessment.
 - Production static-web build and single-file classic-script offline build: passed.
 - The packaged source is allowlisted and can be independently installed with
   npm ci, tested and rebuilt. The offline executable carries a SHA-256 manifest.
-- 38 deterministic scoring/file-transfer tests plus eight clinician-facing UI
+- 39 deterministic scoring/file-transfer tests plus 12 clinician-facing UI
   contract tests: passed. Coverage includes every active and chronic
   parenchymal item in all quadrants, every pleural-effusion type on both sides,
   every active and calcified lymph-node item, both chronic pleural items,
@@ -25,7 +25,9 @@ validation or regulatory conformity assessment.
   scoring from evolution rather than a newly selected appearance class.
 - Excel round trip: exact current observations and calculated scores preserved.
   Formula cells, unknown columns, duplicate/missing rows and inconsistent
-  metadata are rejected. Excel does not preserve historical snapshots.
+  metadata are rejected. The first sheet is a readable summary with one row
+  per CXR; the technical observations remain available for re-import. Excel
+  does not preserve historical snapshots.
 - npm audit after compatible dependency remediation: zero reported findings
   at verification time, including development dependencies. This is not a
   comprehensive security assessment or guarantee against future advisories.
@@ -37,12 +39,12 @@ renders, a synthetic baseline with cavities in two zones returns activity 4
 and chronic findings 0, and the footer correctly distinguishes unsaved changes,
 saved cases and a new unsaved draft.
 
-The browser acceptance script for 1.0.0-rc7 covers the capped miliary rule,
+The browser acceptance script for 1.0.0-rc8 covers the capped miliary rule,
 paired controls, separate pleural findings and responsive layouts. It targets
 phone, tablet and desktop widths. It was not executed in this build container
 because the Playwright package is present but its Chromium executable is not;
 therefore the items below describe the scripted checks and the prior browser
-baseline, not a completed 1.0.0-rc7 browser run.
+baseline, not a completed 1.0.0-rc8 browser run.
 
 Headless Chromium 133.0.6943.0 on Linux, loaded directly through file://,
 offline context, in a copied folder whose name contains spaces. The actual

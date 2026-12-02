@@ -1,3 +1,21 @@
+# Changes in 1.0.0 release candidate 8
+
+- Adds searchable multi-case management with the number of saved cases, CXR
+  count and last-modified time.
+- States explicitly that there is no programmed 10-case limit while warning
+  that browser storage is not a permanent archive.
+- Adds backup reminders when no backup is recorded, 10 further cases have
+  accumulated or 30 days have passed.
+- Makes `Summary` the first Excel sheet, with one row per CXR and readable
+  activity/chronic findings and locations. The technical `Observations` sheet
+  is retained for validated re-import.
+- Separates `Export current case to Excel` from `Export all saved cases to
+  Excel`.
+- Adds a print/save-PDF clinical report containing both separate scores and
+  the corresponding findings and locations, without item-level point detail.
+- Adds PNG download and clipboard copy for the longitudinal score chart.
+- Does not change any scoring rule, scoring-engine version or JSON schema.
+
 # Changes in 1.0.0 release candidate 7
 
 - Makes the proposed case code editable before the first save so clinicians can

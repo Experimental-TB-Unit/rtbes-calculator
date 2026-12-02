@@ -11,6 +11,14 @@ const graph = readFileSync(
   new URL("../components/ScoreEvolutionGraph.tsx", import.meta.url),
   "utf8",
 );
+const report = readFileSync(
+  new URL("../components/ClinicalReport.tsx", import.meta.url),
+  "utf8",
+);
+const transfer = readFileSync(
+  new URL("../services/transfer.ts", import.meta.url),
+  "utf8",
+);
 
 test("untouched findings remain not assessed and errors stay visible", () => {
   assert.match(app, /Not assessed/);
@@ -69,4 +77,34 @@ test("parenchymal cards expose assessment actions before zones are expanded", ()
   assert.ok(action >= 0);
   assert.ok(conditionalPanel > action);
   assert.match(app, /Show zones/);
+});
+
+test("case management supports search, visible counts and backup reminders", () => {
+  assert.match(app, /Find a saved case/);
+  assert.match(app, /cases saved on this device/);
+  assert.match(app, /There is no programmed 10-case limit/);
+  assert.match(app, /Backup recommended now/);
+});
+
+test("clinical outputs separate totals from finding names and locations", () => {
+  assert.match(app, /Findings and locations/);
+  assert.match(report, /Activity score:/);
+  assert.match(report, /Chronic findings score:/);
+  assert.match(report, /Activity findings/);
+  assert.match(report, /Chronic findings/);
+  assert.doesNotMatch(report, /Score breakdown by item/);
+});
+
+test("Excel has a clinician summary and separate current/all-case exports", () => {
+  assert.match(transfer, /addWorksheet\("Summary"/);
+  assert.match(transfer, /activity_findings/);
+  assert.match(transfer, /chronic_findings/);
+  assert.match(app, /Export current case to Excel/);
+  assert.match(app, /Export all saved cases to Excel/);
+});
+
+test("evolution chart can be downloaded or copied as an image", () => {
+  assert.match(graph, /Download chart as PNG/);
+  assert.match(graph, /Copy chart/);
+  assert.match(graph, /toBlob/);
 });

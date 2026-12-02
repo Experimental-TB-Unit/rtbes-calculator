@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import QuadrantSelector from "./components/QuadrantSelector";
 import ScoreEvolutionGraph from "./components/ScoreEvolutionGraph";
+import ClinicalReport from "./components/ClinicalReport";
 import {
   APP_VERSION,
   SCORING_VERSION,
@@ -35,6 +36,7 @@ import {
   templateCase,
 } from "./services/transfer.ts";
 import { loadLocal, saveLocal } from "./services/storage.ts";
+import { findingLines } from "./services/report.ts";
 import {
   analyticsAvailable,
   clearAnalyticsConsent,
@@ -55,6 +57,22 @@ const labels: Record<Status, string> = {
   resolved: "Resolved (0)",
 };
 const clone = <T,>(v: T): T => structuredClone(v);
+const BACKUP_AT_KEY = "rtbes-last-backup-at";
+const BACKUP_COUNT_KEY = "rtbes-last-backup-count";
+function storedValue(key: string): string {
+  try {
+    return localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+function rememberValue(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Saving cases remains available even when preference storage is blocked.
+  }
+}
 function extentLabel(f: Field, n: number) {
   if (!n) return "Absent";
   if (f.id.endsWith("LN")) return n === 4 ? "Bilateral (4)" : "Unilateral (2)";
@@ -74,7 +92,11 @@ export default function App() {
   const [savedInput, setSavedInput] = useState(() => inputOnly(record));
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [lastExport, setLastExport] = useState("Not exported in this session");
+  const [lastExport, setLastExport] = useState(() => storedValue(BACKUP_AT_KEY));
+  const [lastBackupCount, setLastBackupCount] = useState(() =>
+    Number(storedValue(BACKUP_COUNT_KEY) || 0),
+  );
+  const [caseSearch, setCaseSearch] = useState("");
   const [pending, setPending] = useState<CaseRecord[] | null>(null);
   const [replacements, setReplacements] = useState<Set<string>>(new Set());
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>(
@@ -94,6 +116,21 @@ export default function App() {
   const evaluation = results[index];
   const baseline = index === 0;
   const dirty = inputOnly(record) !== savedInput;
+  const backupAgeDays = lastExport
+    ? (Date.now() - Date.parse(lastExport)) / 86_400_000
+    : Infinity;
+  const backupDue =
+    records.length > 0 &&
+    (!lastExport || records.length - lastBackupCount >= 10 || backupAgeDays >= 30);
+  const visibleRecords = useMemo(
+    () =>
+      [...records]
+        .filter((saved) =>
+          saved.id.toLowerCase().includes(caseSearch.trim().toLowerCase()),
+        )
+        .sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt)),
+    [records, caseSearch],
+  );
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (dirty) {
@@ -212,6 +249,22 @@ export default function App() {
     const hasInput=record.revision>0||record.age!==null||record.sex!==''||record.visits.length>1||record.visits.some(v=>v.quality||v.standing||v.reviewed||v.analystCode!==''||Object.values(v.observations).some(o=>o.status!=='unreviewed'));
     if(!hasInput) return clone(records);
     return mergeRecords(records, [makeSaved()], new Set([record.id]));
+  }
+  async function downloadBackup() {
+    const allRecords = allWithCurrent();
+    download(
+      "RTBES-backup.json",
+      JSON.stringify(makeBackup(allRecords), null, 2),
+      "application/json",
+    );
+    const at = new Date().toISOString();
+    rememberValue(BACKUP_AT_KEY, at);
+    rememberValue(BACKUP_COUNT_KEY, String(allRecords.length));
+    setLastExport(at);
+    setLastBackupCount(allRecords.length);
+    setNotice(
+      "Backup download requested. Check your Downloads folder; the app cannot verify that the file was retained.",
+    );
   }
   function switchRecord(r: CaseRecord) {
     if (
@@ -646,7 +699,7 @@ export default function App() {
               Start new case
             </button>
             <button className="action" onClick={() => window.print()}>
-              Print
+              Print / save PDF report
             </button>
           </div>
         </div>
@@ -727,6 +780,18 @@ export default function App() {
               </li>
             )}
           </ul>
+          <div className={`mt-4 rounded-lg border p-3 text-sm ${backupDue ? "border-amber-400 bg-amber-50 text-amber-950" : "border-slate-200 bg-slate-50"}`}>
+            <strong>{records.length} cases saved on this device.</strong>{" "}
+            There is no programmed 10-case limit, but browser storage is not a
+            permanent clinical archive and can be cleared or lost. Keep regular
+            full JSON backups.
+            {backupDue && (
+              <span className="block mt-1 font-semibold">
+                Backup recommended now: no recorded backup, 10 additional cases,
+                or 30 days have passed since the last one.
+              </span>
+            )}
+          </div>
           {analyticsAvailable && (
             <button
               className="text-xs underline mt-3 no-print"
@@ -742,20 +807,7 @@ export default function App() {
             <button
               className="action"
               disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  const rs = allWithCurrent();
-                  download(
-                    "RTBES-backup.json",
-                    JSON.stringify(makeBackup(rs), null, 2),
-                    "application/json",
-                  );
-                  setLastExport(new Date().toLocaleString());
-                  setNotice(
-                    "Backup download requested. Check your Downloads folder; the app cannot verify the file was retained.",
-                  );
-                })
-              }
+              onClick={() => run(downloadBackup)}
             >
               Download full JSON backup
             </button>
@@ -765,14 +817,29 @@ export default function App() {
               onClick={() =>
                 run(async () => {
                   download(
-                    "RTBES-results.xlsx",
+                    `${record.id}-RTBES.xlsx`,
+                    await makeWorkbook([makeSaved()]),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                  );
+                })
+              }
+            >
+              Export current case to Excel
+            </button>
+            <button
+              className="action"
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  download(
+                    "RTBES-all-cases.xlsx",
                     await makeWorkbook(allWithCurrent()),
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                   );
                 })
               }
             >
-              Export Excel
+              Export all saved cases to Excel
             </button>
             <button
               className="action"
@@ -806,7 +873,7 @@ export default function App() {
             </label>
           </div>
           <p className="text-xs text-slate-500 mt-2">
-            Last backup download requested: {lastExport}. JSON preserves full
+            Last backup download requested: {lastExport ? new Date(lastExport).toLocaleString() : "never"}. JSON preserves full
             history; Excel is for observations and analysis, not full
             restoration.
           </p>
@@ -852,37 +919,71 @@ export default function App() {
                 Delete all cases from this device
               </button>
             </div>
-            <div className="mt-3 flex gap-2 flex-wrap">
-              {records.map((r) => (
-                <div key={r.id} className="flex gap-1">
-                  <button className="action" onClick={() => switchRecord(r)}>
-                    {r.id}
-                  </button>
-                  <button
-                    className="action"
-                    aria-label={`Delete ${r.id} from this device`}
-                    onClick={() =>
-                      run(async () => {
-                        if (!confirm(`Delete ${r.id} from this device?`)) return;
-                        const next = records.filter((x) => x.id !== r.id);
-                        await saveLocal(next);
-                        setRecords(next);
-                        if (r.id === record.id) {
-                          const fresh = newCase();
-                          setRecord(fresh);
-                          setIndex(0);
-                          setSavedInput(inputOnly(fresh));
-                        }
-                        setNotice(
-                          "Removed from this device. Downloaded backups are unchanged.",
-                        );
-                      })
-                    }
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
+            <label className="block text-sm mt-4 max-w-md">
+              Find a saved case
+              <input
+                className="field mt-1"
+                type="search"
+                placeholder="Search by anonymised case code"
+                value={caseSearch}
+                onChange={(event) => setCaseSearch(event.target.value)}
+              />
+            </label>
+            <div className="overflow-x-auto mt-3">
+              <table className="w-full text-sm min-w-[680px]">
+                <thead>
+                  <tr className="text-left">
+                    <th>Case code</th>
+                    <th>CXRs</th>
+                    <th>Last modified</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleRecords.map((saved) => (
+                    <tr key={saved.id} className="border-t">
+                      <td className="font-mono py-2">{saved.id}</td>
+                      <td>{saved.visits.length}</td>
+                      <td>{new Date(saved.modifiedAt).toLocaleString()}</td>
+                      <td className="py-2 flex gap-2">
+                        <button className="action" onClick={() => switchRecord(saved)}>
+                          Open
+                        </button>
+                        <button
+                          className="action"
+                          aria-label={`Delete ${saved.id} from this device`}
+                          onClick={() =>
+                            run(async () => {
+                              if (!confirm(`Delete ${saved.id} from this device?`)) return;
+                              const next = records.filter((item) => item.id !== saved.id);
+                              await saveLocal(next);
+                              setRecords(next);
+                              if (saved.id === record.id) {
+                                const fresh = newCase();
+                                setRecord(fresh);
+                                setIndex(0);
+                                setSavedInput(inputOnly(fresh));
+                              }
+                              setNotice(
+                                "Removed from this device. Downloaded backups are unchanged.",
+                              );
+                            })
+                          }
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {!visibleRecords.length && (
+                    <tr>
+                      <td colSpan={4} className="py-3 text-slate-500">
+                        No saved case matches this search.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </details>
         </section>
@@ -1328,33 +1429,43 @@ export default function App() {
               </section>
             )}
             {evaluation.score && (
-              <details className="mt-3 text-sm">
-                <summary>Score breakdown by item and region</summary>
-                <table className="w-full mt-3">
-                  <thead>
-                    <tr>
-                      <th className="text-left">Finding</th>
-                      <th className="text-left">Region</th>
-                      <th>Score</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {fields.map((f) => (
-                      <tr className="border-t" key={f.id}>
-                        <td>{f.label}</td>
-                        <td>{f.unit}</td>
-                        <td className="text-center">
-                          {evaluation.score!.items[f.id]}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <details open className="mt-4 text-sm bg-white border border-slate-200 rounded-xl p-4">
+                <summary className="font-semibold cursor-pointer">
+                  Findings and locations
+                </summary>
+                <div className="grid md:grid-cols-2 gap-6 mt-4">
+                  {(["activity", "chronicity"] as Group[]).map((group) => {
+                    const lines = findingLines(visit, evaluation, group);
+                    return (
+                      <div key={group}>
+                        <h4 className={group === "activity" ? "font-bold text-indigo-700" : "font-bold text-teal-700"}>
+                          {group === "activity" ? "Activity findings" : "Chronic findings"}
+                        </h4>
+                        {lines.length ? (
+                          <ul className="list-disc pl-5 mt-2">
+                            {lines.map((line) => (
+                              <li key={line.label}>
+                                <strong>{line.label}:</strong>{" "}
+                                {line.locations.join(", ")}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="mt-2 text-slate-600">None recorded.</p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </details>
             )}
           </div>
         </div>
-        <ScoreEvolutionGraph visits={record.visits} results={results} />
+        <ScoreEvolutionGraph
+          visits={record.visits}
+          results={results}
+          caseId={record.id}
+        />
         <details className="mt-5 text-sm">
           <summary>
             Saved score history and provenance ({record.history.length}{" "}
@@ -1377,6 +1488,7 @@ export default function App() {
             </p>
           ))}
         </details>
+        <ClinicalReport record={record} results={results} />
       </main>
       <footer className="fixed bottom-0 inset-x-0 bg-white/95 border-t border-slate-200 shadow-lg p-4 z-30">
         <div className="max-w-6xl mx-auto flex flex-wrap gap-4 justify-between">
@@ -1402,7 +1514,7 @@ export default function App() {
               </p>
             </div>
             <div>
-              <p className="text-xs text-teal-600">Non-activity</p>
+              <p className="text-xs text-teal-600">Chronic findings</p>
               <p data-testid="non-activity-score" className="text-2xl font-bold text-teal-700">
                 {evaluation.score?.nonActivityScore ?? "—"}
               </p>

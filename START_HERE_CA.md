@@ -59,7 +59,8 @@ seguiments posteriors i també els deixa pendents de revisió.
 
 «Save case on this device» guarda el cas al navegador actual perquè es pugui
 tornar a obrir i continuar-ne els seguiments des de la mateixa adreça web.
-La llista «Cases saved on this device» permet reobrir-lo. Aquesta còpia es pot
+La llista «Cases saved on this device» permet cercar-lo pel codi, veure quantes
+CXR conté i reobrir-lo. No hi ha un límit programat de 10 casos. Aquesta còpia es pot
 perdre si s'esborren les dades del navegador o es canvia de dispositiu,
 navegador o adreça web. Per això cal descarregar també «Download full JSON
 backup». El JSON conté observacions, visites,
@@ -75,7 +76,9 @@ es converteix silenciosament. Els backups de versions anteriors no s'importen
 automàticament perquè les regles o l'esquema pleural no són compatibles. Cal
 revisar-los clínicament i tornar a introduir els ítems en aquesta versió.
 
-El guardat al navegador no és un backup garantit. Eliminar una còpia del
+L'eina recomana un backup quan no n'hi ha cap registrat, després de 10 casos
+addicionals o quan han passat 30 dies. Aquest avís no confirma que el fitxer
+descarregat s'hagi conservat. El guardat al navegador no és un backup garantit. Eliminar una còpia del
 navegador no elimina els fitxers descarregats, ni al revés.
 
 Els fitxers **no estan xifrats**. Guarda'ls en emmagatzematge institucional
@@ -90,8 +93,24 @@ Field rules. Cada fila correspon a un ítem i regió d'una visita. No eliminis
 files obligatòries ni afegeixis columnes identificatives. No s'accepten fórmules.
 La plantilla conté una avaluació **sintètica i incompleta**, no dades de pacients.
 
-«Export Excel» descarrega les observacions i els resultats. L'Excel no
+«Export current case to Excel» descarrega només el cas obert i «Export all
+saved cases to Excel» descarrega el conjunt de casos guardats. L'Excel s'obre
+a la pestanya **Summary**, amb una fila per radiografia, els dos scores separats
+i les troballes i localitzacions corresponents. La pestanya tècnica
+**Observations** conserva el format necessari per a una reimportació validada.
+L'Excel no
 preserva l'historial complet; per això no substitueix el backup JSON.
+
+## Informe clínic i gràfica
+
+«Print / save PDF report» genera un informe del cas obert amb l'score
+d'activitat, l'score de troballes cròniques i les troballes i localitzacions de
+cada radiografia. No mostra el desglossament intern de punts per ítem. El diàleg
+del navegador permet imprimir-lo o desar-lo com a PDF.
+
+Quan hi ha almenys dues CXR, «Download chart as PNG» desa la gràfica
+d'evolució com a imatge i «Copy chart» intenta copiar-la al porta-retalls. Si el
+navegador no permet la còpia directa, es pot utilitzar el PNG.
 
 La TB miliar és un signe global: absent = 0 i nova = 16. Sense canvis
 manté el valor anterior; millora = valor anterior / 2; resolució = 0.
