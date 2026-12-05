@@ -1,3 +1,15 @@
+# Changes in 1.0.0 release candidate 8.2
+
+- Shows a clear notice when saved cases exist, while keeping the deliberate
+  choice between opening a saved case and continuing with a new one.
+- Prevents adding a follow-up until the latest CXR assessment is complete and
+  has a valid score.
+- Adds an accessible information tooltip explaining when preceding findings
+  can be copied unchanged.
+- Marks the inputs required for a valid score with an asterisk and explains
+  the requirement for technical quality and standing acquisition.
+- Does not change any scoring rule, scoring-engine version or JSON schema.
+
 # Changes in 1.0.0 release candidate 8.1
 
 - Improves browser compatibility of locally generated downloads by attaching

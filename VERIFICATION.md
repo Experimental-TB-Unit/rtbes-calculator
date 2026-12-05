@@ -1,6 +1,6 @@
-# Verification of RTBES 1.0.0-rc8.1
+# Verification of RTBES 1.0.0-rc8.2
 
-Date: 2 December 2026. All fixtures and screenshots use generated synthetic
+Date: 5 December 2026. All fixtures and screenshots use generated synthetic
 cases. No patient record is included. These are software tests, not clinical
 validation or regulatory conformity assessment.
 
@@ -10,7 +10,7 @@ validation or regulatory conformity assessment.
 - Production static-web build and single-file classic-script offline build: passed.
 - The packaged source is allowlisted and can be independently installed with
   npm ci, tested and rebuilt. The offline executable carries a SHA-256 manifest.
-- 39 deterministic scoring/file-transfer tests plus 12 clinician-facing UI
+- 39 deterministic scoring/file-transfer tests plus 14 clinician-facing UI
   contract tests: passed. Coverage includes every active and chronic
   parenchymal item in all quadrants, every pleural-effusion type on both sides,
   every active and calcified lymph-node item, both chronic pleural items,
@@ -39,12 +39,12 @@ renders, a synthetic baseline with cavities in two zones returns activity 4
 and chronic findings 0, and the footer correctly distinguishes unsaved changes,
 saved cases and a new unsaved draft.
 
-The browser acceptance script for 1.0.0-rc8.1 covers the capped miliary rule,
+The browser acceptance script for 1.0.0-rc8.2 covers the capped miliary rule,
 paired controls, separate pleural findings and responsive layouts. It targets
 phone, tablet and desktop widths. It was not executed in this build container
 because the Playwright package is present but its Chromium executable is not;
 therefore the items below describe the scripted checks and the prior browser
-baseline, not a completed 1.0.0-rc8.1 browser run.
+baseline, not a completed 1.0.0-rc8.2 browser run.
 
 Headless Chromium 133.0.6943.0 on Linux, loaded directly through file://,
 offline context, in a copied folder whose name contains spaces. The actual
@@ -57,7 +57,11 @@ HTML uses no module loader or remote dependencies. Browser automation checks:
 - Excel download and import work in the browser while offline.
 - Import preview defaults to skipping duplicate codes; invalid JSON does not apply.
 - Optional IndexedDB copy completes, then reads back to an import preview.
-- Five follow-ups can be added.
+- A follow-up cannot be added until the latest CXR is complete and valid;
+  subsequent valid follow-ups remain unlimited.
+- Saved cases are announced without automatically opening one.
+- Required scoring inputs are visibly marked and the copy-prior control
+  explains its prerequisite.
 - Editing baseline removes later review confirmations.
 - Phone, tablet and desktop viewports (320, 390, 768, 1024 and 1440 px wide)
   have no horizontal document overflow.

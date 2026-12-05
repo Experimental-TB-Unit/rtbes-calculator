@@ -40,8 +40,8 @@ for the current source-code and commercial-use notice.
 
 ## Technical verification
 
-Version 1.0.0-rc8.1 passes 39 deterministic scoring and file-transfer tests plus
-12 clinician-facing interface contract tests. The
+Version 1.0.0-rc8.2 passes 39 deterministic scoring and file-transfer tests plus
+14 clinician-facing interface contract tests. The
 static build is responsive and contains no image upload, telemetry or central
 patient database. See [`VERIFICATION.md`](VERIFICATION.md) for the exact scope
 and outstanding release checks.

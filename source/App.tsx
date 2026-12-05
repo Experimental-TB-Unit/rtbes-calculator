@@ -85,6 +85,35 @@ function extentLabel(f: Field, n: number) {
   return `Present (${n})`;
 }
 
+function RequiredMark() {
+  return (
+    <span className="font-bold text-red-700" aria-hidden="true">
+      *
+    </span>
+  );
+}
+
+function InfoTip({ text }: { text: string }) {
+  return (
+    <span className="relative inline-flex ml-1 align-middle group no-print">
+      <button
+        type="button"
+        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-400 bg-white text-xs font-bold text-slate-700"
+        aria-label={text}
+        title={text}
+      >
+        i
+      </button>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute left-1/2 top-7 z-40 hidden w-64 -translate-x-1/2 rounded-lg bg-slate-900 p-2 text-left text-xs font-normal text-white shadow-lg group-hover:block group-focus-within:block"
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+
 export default function App() {
   const [record, setRecord] = useState<CaseRecord>(newCase);
   const [records, setRecords] = useState<CaseRecord[]>([]);
@@ -122,6 +151,10 @@ export default function App() {
   const backupDue =
     records.length > 0 &&
     (!lastExport || records.length - lastBackupCount >= 10 || backupAgeDays >= 30);
+  const isUnsavedNewCase =
+    record.revision === 0 && !records.some((saved) => saved.id === record.id);
+  const lastVisitIndex = record.visits.length - 1;
+  const canAddFollowUp = Boolean(results[lastVisitIndex]?.score);
   const visibleRecords = useMemo(
     () =>
       [...records]
@@ -792,6 +825,15 @@ export default function App() {
               </span>
             )}
           </div>
+          {records.length > 0 && isUnsavedNewCase && (
+            <div
+              role="status"
+              className="mt-3 rounded-lg border border-indigo-300 bg-indigo-50 p-3 text-sm text-indigo-950"
+            >
+              <strong>You have saved cases on this device.</strong>{" "}
+              Open a saved case below or continue with this new case.
+            </div>
+          )}
           {analyticsAvailable && (
             <button
               className="text-xs underline mt-3 no-print"
@@ -887,7 +929,7 @@ export default function App() {
             history; Excel is for observations and analysis, not full
             restoration.
           </p>
-          <details open className="mt-3 no-print">
+          <details id="saved-cases" open className="mt-3 no-print">
             <summary className="text-sm cursor-pointer">
               Cases saved on this device ({records.length})
             </summary>
@@ -1075,11 +1117,16 @@ export default function App() {
         )}
         <section className="bg-white rounded-xl border border-slate-200 p-5 mb-7">
           <h2 className="font-bold">Coded case information</h2>
+          <p className="text-xs text-slate-600 mt-1">
+            Fields marked with <RequiredMark /> are required to calculate a
+            valid score.
+          </p>
           <div className="grid sm:grid-cols-3 gap-5 mt-3">
             <label className="text-sm">
-              Case code (required)
+              Case code <RequiredMark />
               <input
                 className="field mt-1 font-mono"
+                required
                 minLength={2}
                 maxLength={40}
                 pattern="[-a-zA-Z0-9_]+"
@@ -1154,7 +1201,14 @@ export default function App() {
               </button>
             ))}
             <button
-              className="px-5 text-sm font-bold text-indigo-700 whitespace-nowrap"
+              className="px-5 min-h-11 text-sm font-bold text-indigo-700 whitespace-nowrap disabled:text-slate-400 disabled:cursor-not-allowed"
+              disabled={!canAddFollowUp}
+              aria-describedby={!canAddFollowUp ? "add-follow-up-help" : undefined}
+              title={
+                canAddFollowUp
+                  ? "Add a follow-up assessment"
+                  : "Complete the latest CXR and obtain a valid score before adding a follow-up."
+              }
               onClick={() => {
                 setRecord((r) => ({ ...r, visits: [...r.visits, newVisit()] }));
                 setIndex(record.visits.length);
@@ -1163,6 +1217,15 @@ export default function App() {
               + Add follow-up
             </button>
           </div>
+          {!canAddFollowUp && (
+            <p
+              id="add-follow-up-help"
+              className="px-5 py-2 text-xs text-amber-800 border-b no-print"
+            >
+              Complete the latest CXR and obtain a valid score before adding a
+              follow-up.
+            </p>
+          )}
           <div className="p-4 sm:p-6 bg-slate-50/30">
             <h2 className="font-semibold mb-4">{comparison}</h2>
             <div className="grid sm:grid-cols-3 gap-4 mb-5">
@@ -1177,7 +1240,9 @@ export default function App() {
                 </div>
               ) : (
                 <fieldset className="text-sm">
-                  <legend>Time since previous CXR (required)</legend>
+                  <legend>
+                    Time since previous CXR <RequiredMark />
+                  </legend>
                   <div className="grid grid-cols-2 gap-2 mt-1">
                     <input
                       className="field"
@@ -1265,32 +1330,41 @@ export default function App() {
               )}
             </div>
             <div className="flex flex-wrap gap-5 mb-5 text-sm">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={visit.quality}
-                  onChange={(e) => updateVisit({ quality: e.target.checked })}
-                />{" "}
-                Adequate technical quality
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={visit.standing}
-                  onChange={(e) => updateVisit({ standing: e.target.checked })}
-                />{" "}
-                CXR obtained standing
-              </label>
+              <span className="inline-flex items-center">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={visit.quality}
+                    onChange={(e) => updateVisit({ quality: e.target.checked })}
+                  />{" "}
+                  Adequate technical quality <RequiredMark />
+                </label>
+                <InfoTip text="Required for scoring. If not confirmed, the CXR is excluded and no valid score is calculated." />
+              </span>
+              <span className="inline-flex items-center">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={visit.standing}
+                    onChange={(e) => updateVisit({ standing: e.target.checked })}
+                  />{" "}
+                  CXR obtained standing <RequiredMark />
+                </label>
+                <InfoTip text="Required for scoring. If not confirmed, the CXR is excluded and no valid score is calculated." />
+              </span>
             </div>
             <div className="flex flex-wrap gap-2 mb-6 no-print">
               {!baseline && (
-                <button
-                  className="action"
-                  disabled={!results[index - 1].score}
-                  onClick={copyPrevious}
-                >
-                  Copy preceding findings as unchanged — then review
-                </button>
+                <span className="inline-flex items-center gap-1">
+                  <button
+                    className="action"
+                    disabled={!results[index - 1].score}
+                    onClick={copyPrevious}
+                  >
+                    Copy preceding findings as unchanged — then review
+                  </button>
+                  <InfoTip text="Available only when the immediately preceding CXR has been completed and has a valid score." />
+                </span>
               )}
             </div>
             <p className="text-xs text-slate-600 -mt-3 mb-6">
@@ -1420,7 +1494,7 @@ export default function App() {
                 onChange={(e) => updateVisit({ reviewed: e.target.checked })}
               />{" "}
               I have completed the professional assessment of all findings for
-              this visit.
+              this visit <RequiredMark />
             </label>
             {evaluation.errors.length > 0 && (
               <section

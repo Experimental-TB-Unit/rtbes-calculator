@@ -1,6 +1,6 @@
 # RTBES calculator release candidate
 
-Version 1.0.0-rc3. Read START_HERE_CA.md for the clinician workflow.
+Version 1.0.0-rc8.2. Read START_HERE_CA.md for the clinician workflow.
 
 This distribution contains a runnable offline HTML and a source folder.
 Its lung diagram component and the indigo/teal activity–chronicity visual

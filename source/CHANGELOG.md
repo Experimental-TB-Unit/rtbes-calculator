@@ -1,4 +1,101 @@
-# Changes in 1.0.0 release candidate 3
+# Changes in 1.0.0 release candidate 8.2
+
+- Shows a clear notice when saved cases exist, while keeping the deliberate
+  choice between opening a saved case and continuing with a new one.
+- Prevents adding a follow-up until the latest CXR assessment is complete and
+  has a valid score.
+- Adds an accessible information tooltip explaining when preceding findings
+  can be copied unchanged.
+- Marks the inputs required for a valid score with an asterisk and explains
+  the requirement for technical quality and standing acquisition.
+- Does not change any scoring rule, scoring-engine version or JSON schema.
+
+# Changes in 1.0.0 release candidate 8.1
+
+- Improves browser compatibility of locally generated downloads by attaching
+  the download element to the document and keeping the object URL available
+  longer.
+- Shows visible progress and completion feedback while creating Excel files.
+- Removes the technical `Field rules` sheet from clinician-facing current-case
+  and all-case result exports. It remains available in the Excel import
+  template.
+- Does not change any scoring rule, scoring-engine version or JSON schema.
+
+# Changes in 1.0.0 release candidate 8
+
+- Adds searchable multi-case management with the number of saved cases, CXR
+  count and last-modified time.
+- States explicitly that there is no programmed 10-case limit while warning
+  that browser storage is not a permanent archive.
+- Adds backup reminders when no backup is recorded, 10 further cases have
+  accumulated or 30 days have passed.
+- Makes `Summary` the first Excel sheet, with one row per CXR and readable
+  activity/chronic findings and locations. The technical `Observations` sheet
+  is retained for validated re-import.
+- Separates `Export current case to Excel` from `Export all saved cases to
+  Excel`.
+- Adds a print/save-PDF clinical report containing both separate scores and
+  the corresponding findings and locations, without item-level point detail.
+- Adds PNG download and clipboard copy for the longitudinal score chart.
+- Does not change any scoring rule, scoring-engine version or JSON schema.
+
+# Changes in 1.0.0 release candidate 7
+
+- Makes the proposed case code editable before the first save so clinicians can
+  use their own anonymised study code; duplicate local codes are rejected.
+- Shows `Absent` and `Finding present — assess zones` directly on every
+  parenchymal-finding card instead of hiding them inside a collapsed panel.
+- Keeps the zone diagram and per-zone evolution controls collapsible after the
+  initial choice.
+- Does not change any scoring rule or the scoring-engine version.
+
+## Changes in 1.0.0 release candidate 6
+
+- Renames the first radiograph as the initial assessment/reference CXR; it is
+  no longer presented as necessarily being the clinical baseline.
+- Replaces exact elapsed days with a required interval from the immediately
+  preceding CXR, entered in weeks or months.
+- Adds a longitudinal line graph and table showing the two separate score
+  trajectories, with changes from the preceding and initial assessments.
+- Makes the automatic “mark eligible unselected items as absent” action
+  reversible without changing manually assessed findings.
+- Migrates locally saved RC5 timing metadata without changing observations,
+  scores or any scoring rule.
+- Does not change the scoring-engine version.
+
+## Changes in 1.0.0 release candidate 5
+
+- Adds collapsible parenchymal finding cards with explicit states: not
+  assessed, evolution required, incomplete, present and absent.
+- Adds separate one-click absence actions for activity and chronic findings.
+  Previously positive follow-up findings remain protected and require an
+  evolution assessment.
+- Displays incomplete and incompatible checks directly, with pending-item
+  counts for each score section.
+- Simplifies instructions while preserving required radiological terms.
+- Adds consent-controlled, provider-ready anonymous analytics for page visits
+  and completed baseline/follow-up assessments. Analytics remain disabled
+  unless a Plausible domain is explicitly configured. No case codes,
+  demographics, radiological observations, quadrants or scores are sent.
+- Does not change any scoring rule or the scoring-engine version.
+
+## Changes in 1.0.0 release candidate 4
+
+- Makes the lung diagram and the four controls use the same visible medical
+  English abbreviations: RU, LU, RL and LL.
+- Aligns the control grid with the diagram: RU/LU on the upper row and RL/LL
+  on the lower row, in chest-radiograph viewing orientation.
+- Uses “upper/lower” consistently in all visible zone labels and keeps the
+  legacy RS/RI/LS/LI identifiers only inside the data schema for compatibility.
+- Corrects “Diffused” to “Diffuse” and consistently labels the second output
+  as “Chronic findings” throughout the interface.
+- Extends the 44-pixel touch-target treatment to disclosure controls, import
+  replacement checkboxes, notices and follow-up creation.
+- Retains the release-candidate 3 technical changes for touch targets, import
+  feedback, explicit bulk completion and patient-side orientation. No scoring
+  formula changes in this release candidate.
+
+## Changes in 1.0.0 release candidate 3
 
 - Corrects the saved-state indicator so a new case is labelled as an unsaved
   draft until it has actually been written to browser storage.

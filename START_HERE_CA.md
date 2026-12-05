@@ -29,11 +29,14 @@ declaració d'ús assistencial requerirà una avaluació reguladora específica.
    comprovacions són vàlides, apareixen els dos scores independents:
    activitat i troballes cròniques.
 
+Els camps marcats amb un asterisc són obligatoris per obtenir un score vàlid.
+
 ## Seguiments
 
 La primera CXR és l'avaluació inicial de referència de la calculadora; no ha de
 coincidir necessàriament amb el basal clínic del pacient. Pots afegir els
-seguiments necessaris. A cada seguiment, introdueix obligatòriament el temps
+seguiments necessaris, però el botó per afegir-ne un queda desactivat fins que
+l'última CXR és completa i té un score vàlid. A cada seguiment, introdueix obligatòriament el temps
 des de la CXR anterior en setmanes o mesos. Cada seguiment es compara amb
 **l'anterior**. Els canvis del parènquima es registren per quadrant. A partir de
 dues CXR, la gràfica i la taula mostren tota la trajectòria, mantenint sempre
@@ -59,6 +62,8 @@ seguiments posteriors i també els deixa pendents de revisió.
 
 «Save case on this device» guarda el cas al navegador actual perquè es pugui
 tornar a obrir i continuar-ne els seguiments des de la mateixa adreça web.
+En reobrir la calculadora, aquesta avisa que hi ha casos desats però no n'obre
+cap automàticament: l'usuari decideix si n'obre un o continua amb un cas nou.
 La llista «Cases saved on this device» permet cercar-lo pel codi, veure quantes
 CXR conté i reobrir-lo. No hi ha un límit programat de 10 casos. Aquesta còpia es pot
 perdre si s'esborren les dades del navegador o es canvia de dispositiu,

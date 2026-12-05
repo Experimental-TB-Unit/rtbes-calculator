@@ -49,6 +49,10 @@ page.on("dialog", (d) => d.accept());
 try {
   await page.goto(pathToFileURL(resolve(spaced, "RTBES.html")).href);
   await page.getByRole("heading", { name: "RTBES Calculator" }).waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "+ Add follow-up" }).isDisabled(),
+    true,
+  );
   assert.match(await page.locator("footer").innerText(), /Incomplete/);
   await page
     .getByRole("button", {
@@ -81,6 +85,10 @@ try {
   await page
     .getByRole("button", { name: "Save case on this device", exact: true })
     .click();
+  assert.equal(
+    await page.getByRole("button", { name: "+ Add follow-up" }).isEnabled(),
+    true,
+  );
   for (const [interval, activity] of [
     [10, 2],
     [20, 1],
@@ -168,14 +176,12 @@ try {
   await page
     .getByRole("button", { name: "Reload cases from this device" })
     .click();
-  for (let i = 0; i < 3; i++)
-    await page.getByRole("button", { name: "+ Add follow-up" }).click();
+  await page.getByRole("button", { name: "+ Add follow-up" }).click();
   assert.equal(
-    await page
-      .getByRole("button", { name: "Follow-up 5 ·", exact: true })
-      .count(),
-    1,
+    await page.getByRole("button", { name: "+ Add follow-up" }).isDisabled(),
+    true,
   );
+  await page.getByText("Complete the latest CXR and obtain a valid score").waitFor();
   await page
     .getByRole("button", { name: "Initial assessment ✓", exact: true })
     .click();

@@ -49,7 +49,7 @@ test("lung-zone controls use RU LU RL LL in clinical reading order", () => {
 
 test("visit timing uses a reference CXR and required interval from the preceding CXR", () => {
   assert.match(app, /Initial reference CXR/);
-  assert.match(app, /Time since previous CXR \(required\)/);
+  assert.match(app, /Time since previous CXR <RequiredMark/);
   assert.match(app, /Weeks/);
   assert.match(app, /Months/);
   assert.doesNotMatch(app, /Elapsed days since baseline/);
@@ -65,10 +65,24 @@ test("longitudinal view keeps the two scores separate and shows both deltas", ()
 });
 
 test("case code can be replaced before first save", () => {
-  assert.match(app, /Case code \(required\)/);
+  assert.match(app, /Case code <RequiredMark/);
   assert.match(app, /value=\{record\.id\}/);
   assert.match(app, /disabled=\{record\.revision > 0\}/);
   assert.match(app, /already exists on this device/);
+});
+
+test("required fields are marked and explained without marking every finding", () => {
+  assert.match(app, /Fields marked with <RequiredMark \/> are required/);
+  assert.match(app, /Adequate technical quality <RequiredMark \/>/);
+  assert.match(app, /CXR obtained standing <RequiredMark \/>/);
+  assert.match(app, /this visit <RequiredMark \/>/);
+});
+
+test("saved-case return and follow-up prerequisites are explicit", () => {
+  assert.match(app, /You have saved cases on this device/);
+  assert.match(app, /disabled=\{!canAddFollowUp\}/);
+  assert.match(app, /Complete the latest CXR and obtain a valid score/);
+  assert.match(app, /Available only when the immediately preceding CXR has been completed/);
 });
 
 test("parenchymal cards expose assessment actions before zones are expanded", () => {

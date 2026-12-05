@@ -1,6 +1,6 @@
-# Verification of RTBES 1.0.0-rc3
+# Verification of RTBES 1.0.0-rc8.2
 
-Date: 26 October 2026. All fixtures and screenshots use generated synthetic
+Date: 5 December 2026. All fixtures and screenshots use generated synthetic
 cases. No patient record is included. These are software tests, not clinical
 validation or regulatory conformity assessment.
 
@@ -10,7 +10,8 @@ validation or regulatory conformity assessment.
 - Production static-web build and single-file classic-script offline build: passed.
 - The packaged source is allowlisted and can be independently installed with
   npm ci, tested and rebuilt. The offline executable carries a SHA-256 manifest.
-- 37 deterministic tests: passed. Coverage includes every active and chronic
+- 39 deterministic scoring/file-transfer tests plus 14 clinician-facing UI
+  contract tests: passed. Coverage includes every active and chronic
   parenchymal item in all quadrants, every pleural-effusion type on both sides,
   every active and calcified lymph-node item, both chronic pleural items,
   unassessed-state blocking, per-quadrant weighting,
@@ -19,11 +20,14 @@ validation or regulatory conformity assessment.
   chronic restrictions, specific SOP calcified-LN and chronic-pleura rules,
   new miliary scoring and the global cap, exclusions, chronology, more than 3 follow-ups,
   two non-summed scores, conservative legacy-schema rejection, JSON snapshots,
-  duplicate policies, invalid-file rejection and pleural-effusion follow-up
+  duplicate policies, invalid-file rejection, reversible bulk absence,
+  reference-CXR timing, longitudinal display and pleural-effusion follow-up
   scoring from evolution rather than a newly selected appearance class.
 - Excel round trip: exact current observations and calculated scores preserved.
   Formula cells, unknown columns, duplicate/missing rows and inconsistent
-  metadata are rejected. Excel does not preserve historical snapshots.
+  metadata are rejected. The first sheet is a readable summary with one row
+  per CXR; the technical observations remain available for re-import. Excel
+  does not preserve historical snapshots.
 - npm audit after compatible dependency remediation: zero reported findings
   at verification time, including development dependencies. This is not a
   comprehensive security assessment or guarantee against future advisories.
@@ -35,12 +39,12 @@ renders, a synthetic baseline with cavities in two zones returns activity 4
 and chronic findings 0, and the footer correctly distinguishes unsaved changes,
 saved cases and a new unsaved draft.
 
-The browser acceptance script for 1.0.0-rc3 covers the capped miliary rule,
+The browser acceptance script for 1.0.0-rc8.2 covers the capped miliary rule,
 paired controls, separate pleural findings and responsive layouts. It targets
 phone, tablet and desktop widths. It was not executed in this build container
 because the Playwright package is present but its Chromium executable is not;
 therefore the items below describe the scripted checks and the prior browser
-baseline, not a completed 1.0.0-rc3 browser run.
+baseline, not a completed 1.0.0-rc8.2 browser run.
 
 Headless Chromium 133.0.6943.0 on Linux, loaded directly through file://,
 offline context, in a copied folder whose name contains spaces. The actual
@@ -53,12 +57,16 @@ HTML uses no module loader or remote dependencies. Browser automation checks:
 - Excel download and import work in the browser while offline.
 - Import preview defaults to skipping duplicate codes; invalid JSON does not apply.
 - Optional IndexedDB copy completes, then reads back to an import preview.
-- Five follow-ups can be added.
+- A follow-up cannot be added until the latest CXR is complete and valid;
+  subsequent valid follow-ups remain unlimited.
+- Saved cases are announced without automatically opening one.
+- Required scoring inputs are visibly marked and the copy-prior control
+  explains its prerequisite.
 - Editing baseline removes later review confirmations.
 - Phone, tablet and desktop viewports (320, 390, 768, 1024 and 1440 px wide)
   have no horizontal document overflow.
 - No page-level JavaScript errors or HTTP(S) requests during the acceptance run.
-- JSON backup restores the same day-20 result in a fresh browser context after
+- JSON backup restores the same longitudinal result in a fresh browser context after
   moving the HTML to a different folder; this does not depend on moving IndexedDB.
 
 The app keeps browser web-security protections enabled; no clinician is
@@ -105,7 +113,8 @@ not as expected outputs to copy into the engine. No patient data were altered.
    and authentication are not implemented. Handle only trusted controlled inputs.
 7. Interrupted-write, quota-exhaustion and concurrent-tab stress testing. Browser
    storage is optional and is not a guaranteed durable database.
-8. No automatic migration of original records or earlier unsupported schemas.
+8. RC5 records are migrated only for timing metadata; older unsupported
+   schemas remain rejected.
 
 ## Short Windows acceptance procedure
 
@@ -113,8 +122,8 @@ not as expected outputs to copy into the engine. No patient data were altered.
 2. Double-click RTBES.html in Edge, then repeat in Chrome, without changing security.
 3. Confirm that blank/incomplete assessments have no scores. Confirm eligibility,
    mark signs absent, select two cavity quadrants and one cicatricial-lesion
-   quadrant, then finish review: activity = 4 and non-activity = 2, with no sum.
-4. Add day-10 and day-20 follow-ups, copy preceding findings, mark both cavity
+   quadrant, then finish review: activity = 4 and chronic findings = 2.
+4. Add two follow-ups with intervals of 10 weeks, copy preceding findings, mark both cavity
    quadrants improved and confirm each visit: activity = 2, then 1.
 5. Export full JSON, close the app, reopen and import; open the restored case.
    Confirm observations, visit order and historical results.
@@ -124,6 +133,8 @@ not as expected outputs to copy into the engine. No patient data were altered.
 8. Test optional browser storage separately; do not expect it to move with HTML.
 9. Compare results and report any problem before any assistential deployment.
 
-No GitHub repository, public deployment or central research database was
-created. The executable is a release candidate for research, education and
-independent evaluation, not a final assistential release.
+The calculator is distributed through the Experimental TB Unit GitHub
+repository and GitHub Pages. This does not create a central clinical or
+research database: the calculator processes case content locally in the
+browser. The executable remains a release candidate for research, education
+and independent evaluation, not a final assistential release.
