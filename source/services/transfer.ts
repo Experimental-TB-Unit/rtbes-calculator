@@ -97,8 +97,13 @@ export function download(name: string, content: BlobPart, type: string) {
   const a = document.createElement("a");
   a.href = url;
   a.download = name;
+  a.style.display = "none";
+  document.body.appendChild(a);
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  setTimeout(() => {
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, 60000);
 }
 const columns = [
   "case_id",
@@ -270,28 +275,30 @@ export async function makeWorkbook(
     ],
   ].forEach((row) => info.addRow(row));
   info.getColumn(1).width = 135;
-  const rules = book.addWorksheet("Field rules");
-  rules.addRow([
-    "field",
-    "label",
-    "unit",
-    "group",
-    "policy",
-    "allowed current values",
-  ]);
-  fields.forEach((f) =>
+  if (template) {
+    const rules = book.addWorksheet("Field rules");
     rules.addRow([
-      f.id,
-      f.label,
-      f.unit,
-      f.group,
-      f.policy,
-      f.allowed.join(", "),
-    ]),
-  );
-  rules.columns.forEach((c) => {
-    c.width = 30;
-  });
+      "field",
+      "label",
+      "unit",
+      "group",
+      "policy",
+      "allowed current values",
+    ]);
+    fields.forEach((f) =>
+      rules.addRow([
+        f.id,
+        f.label,
+        f.unit,
+        f.group,
+        f.policy,
+        f.allowed.join(", "),
+      ]),
+    );
+    rules.columns.forEach((c) => {
+      c.width = 30;
+    });
+  }
   return (await book.xlsx.writeBuffer()) as unknown as ArrayBuffer;
 }
 export function templateCase(): CaseRecord {

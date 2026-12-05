@@ -816,30 +816,40 @@ export default function App() {
               disabled={busy}
               onClick={() =>
                 run(async () => {
+                  setNotice("Preparing the current-case Excel file…");
+                  await new Promise((resolve) => setTimeout(resolve, 0));
                   download(
                     `${record.id}-RTBES.xlsx`,
                     await makeWorkbook([makeSaved()]),
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                   );
+                  setNotice(
+                    "Excel download requested. Check the browser download indicator and your Downloads folder.",
+                  );
                 })
               }
             >
-              Export current case to Excel
+              {busy ? "Preparing…" : "Export current case to Excel"}
             </button>
             <button
               className="action"
               disabled={busy}
               onClick={() =>
                 run(async () => {
+                  setNotice("Preparing the all-cases Excel file…");
+                  await new Promise((resolve) => setTimeout(resolve, 0));
                   download(
                     "RTBES-all-cases.xlsx",
                     await makeWorkbook(allWithCurrent()),
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                   );
+                  setNotice(
+                    "Excel download requested. Check the browser download indicator and your Downloads folder.",
+                  );
                 })
               }
             >
-              Export all saved cases to Excel
+              {busy ? "Preparing…" : "Export all saved cases to Excel"}
             </button>
             <button
               className="action"

@@ -24,7 +24,6 @@ test("Excel opens with one clinician-facing row per CXR and keeps technical obse
     "Summary",
     "Observations",
     "Instructions",
-    "Field rules",
   ]);
   const summary = workbook.getWorksheet("Summary")!;
   assert.equal(summary.rowCount, 2);
@@ -36,4 +35,8 @@ test("Excel opens with one clinician-facing row per CXR and keeps technical obse
     workbook.getWorksheet("Observations")!.rowCount,
     fields.length + 1,
   );
+
+  const template = new ExcelJS.Workbook();
+  await template.xlsx.load(await makeWorkbook([record], true));
+  assert.ok(template.getWorksheet("Field rules"));
 });

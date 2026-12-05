@@ -1,3 +1,14 @@
+# Changes in 1.0.0 release candidate 8.1
+
+- Improves browser compatibility of locally generated downloads by attaching
+  the download element to the document and keeping the object URL available
+  longer.
+- Shows visible progress and completion feedback while creating Excel files.
+- Removes the technical `Field rules` sheet from clinician-facing current-case
+  and all-case result exports. It remains available in the Excel import
+  template.
+- Does not change any scoring rule, scoring-engine version or JSON schema.
+
 # Changes in 1.0.0 release candidate 8
 
 - Adds searchable multi-case management with the number of saved cases, CXR

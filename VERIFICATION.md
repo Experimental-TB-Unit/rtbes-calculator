@@ -1,4 +1,4 @@
-# Verification of RTBES 1.0.0-rc8
+# Verification of RTBES 1.0.0-rc8.1
 
 Date: 2 December 2026. All fixtures and screenshots use generated synthetic
 cases. No patient record is included. These are software tests, not clinical
@@ -39,12 +39,12 @@ renders, a synthetic baseline with cavities in two zones returns activity 4
 and chronic findings 0, and the footer correctly distinguishes unsaved changes,
 saved cases and a new unsaved draft.
 
-The browser acceptance script for 1.0.0-rc8 covers the capped miliary rule,
+The browser acceptance script for 1.0.0-rc8.1 covers the capped miliary rule,
 paired controls, separate pleural findings and responsive layouts. It targets
 phone, tablet and desktop widths. It was not executed in this build container
 because the Playwright package is present but its Chromium executable is not;
 therefore the items below describe the scripted checks and the prior browser
-baseline, not a completed 1.0.0-rc8 browser run.
+baseline, not a completed 1.0.0-rc8.1 browser run.
 
 Headless Chromium 133.0.6943.0 on Linux, loaded directly through file://,
 offline context, in a copied folder whose name contains spaces. The actual

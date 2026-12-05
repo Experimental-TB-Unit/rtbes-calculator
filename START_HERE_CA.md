@@ -89,7 +89,7 @@ No hi ha funció d'enviar dades per a recerca ni de recollida central.
 ## Excel
 
 Descarrega «Excel template». Llegeix la pestanya Instructions i els codis de
-Field rules. Cada fila correspon a un ítem i regió d'una visita. No eliminis
+Field rules, que es conserven només en aquesta plantilla tècnica. Cada fila correspon a un ítem i regió d'una visita. No eliminis
 files obligatòries ni afegeixis columnes identificatives. No s'accepten fórmules.
 La plantilla conté una avaluació **sintètica i incompleta**, no dades de pacients.
 
@@ -98,6 +98,7 @@ saved cases to Excel» descarrega el conjunt de casos guardats. L'Excel s'obre
 a la pestanya **Summary**, amb una fila per radiografia, els dos scores separats
 i les troballes i localitzacions corresponents. La pestanya tècnica
 **Observations** conserva el format necessari per a una reimportació validada.
+Els Excel de resultats no inclouen la pestanya `Field rules`.
 L'Excel no
 preserva l'historial complet; per això no substitueix el backup JSON.
 
