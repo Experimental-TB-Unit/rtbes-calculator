@@ -21,22 +21,22 @@ treatment recommendations.
 
 ## Attribution
 
-**RTBES authors:** Jordi Bechini\*, Cristina Vilaplana\*, Patrícia Cuadras  
+**RTBES authors:** Cristina Vilaplana\*, Jordi Bechini\*, Patrícia Cuadras  
 \*Jordi Bechini and Cristina Vilaplana contributed equally and led the
 development of RTBES.
 
 **Copyright and institutional owner:** Germans Trias i Pujol Research Institute
 (IGTP).
 
-Please cite RTBES when reporting results obtained with this calculator. See
-[`CITATION.cff`](CITATION.cff).
+When reporting results obtained with the calculator, cite the
+[user guide](https://doi.org/10.5281/zenodo.24872693) and report the calculator
+version used. See [`CITATION.cff`](CITATION.cff).
 
 ## Access and reuse
 
-The validated score is made available as an open-access resource. The hosted
-calculator may be used without charge for clinical care, academic research,
-education and independent validation. See [`TERMS_OF_USE.md`](TERMS_OF_USE.md)
-for the current source-code and commercial-use notice.
+The hosted calculator is freely available for anyone to use. Commercial reuse
+of the calculator or its source code requires prior written authorisation
+from IGTP. See [`TERMS_OF_USE.md`](TERMS_OF_USE.md).
 
 ## Technical verification
 

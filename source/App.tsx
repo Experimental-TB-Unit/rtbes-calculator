@@ -751,7 +751,7 @@ export default function App() {
             Do not add them together.
           </p>
           <p className="text-xs text-slate-600 mt-2">
-            <strong>RTBES authors:</strong> Jordi Bechini*, Cristina Vilaplana*,
+            <strong>RTBES authors:</strong> Cristina Vilaplana*, Jordi Bechini*,
             Patrícia Cuadras. *Jordi Bechini and Cristina Vilaplana contributed
             equally and led the development of RTBES.
           </p>
@@ -786,6 +786,13 @@ export default function App() {
               Current rights notice
             </a>
           </p>
+          <details className="text-sm mt-4">
+            <summary className="font-bold cursor-pointer">How to cite</summary>
+            <p className="mt-2"><strong>Suggested wording for the Methods section</strong></p>
+            <p>Chest radiographic findings were scored using the RUTI-TB Evolution Score (RTBES) Calculator (version 1.0.0-rc8.2), available at <a className="underline" href="https://experimental-tb-unit.github.io/rtbes-calculator/">https://experimental-tb-unit.github.io/rtbes-calculator/</a>, following the calculator user guide (<a className="underline" href="https://doi.org/10.5281/zenodo.24872693">https://doi.org/10.5281/zenodo.24872693</a>).</p>
+            <p className="mt-2"><strong>Reference for the bibliography</strong></p>
+            <p>Vilaplana C, Bechini J, Cuadras P. <em>RTBES Calculator (RUTI-TB Evolution Score Calculator), v1.0.0-rc8.2: User Guide</em>. Zenodo; 2026. <a className="underline" href="https://doi.org/10.5281/zenodo.24872693">https://doi.org/10.5281/zenodo.24872693</a></p>
+          </details>
         </section>
         <section className="bg-white border border-slate-200 rounded-xl p-5 mb-5">
           <h2 className="font-bold mb-2">Privacy and your records</h2>

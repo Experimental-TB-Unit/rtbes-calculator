@@ -1,18 +1,31 @@
 cff-version: 1.2.0
 message: >-
-  Please cite the RTBES Calculator when reporting results obtained with this
-  tool. Jordi Bechini and Cristina Vilaplana contributed equally and led the
-  development of RTBES.
+  When reporting results obtained with the RTBES Calculator, cite the
+  user guide (https://doi.org/10.5281/zenodo.24872693) and report the
+  calculator version used.
 title: RUTI-TB Evolution Score (RTBES) Calculator
 type: software
-version: 1.0.0-rc7
-date-released: 2026-12-01
+version: 1.0.0-rc8.2
 authors:
-  - family-names: Bechini
-    given-names: Jordi
   - family-names: Vilaplana
     given-names: Cristina
+  - family-names: Bechini
+    given-names: Jordi
   - family-names: Cuadras
     given-names: Patrícia
 repository-code: https://github.com/Experimental-TB-Unit/rtbes-calculator
 url: https://experimental-tb-unit.github.io/rtbes-calculator/
+preferred-citation:
+  type: generic
+  title: "RTBES Calculator (RUTI-TB Evolution Score Calculator), v1.0.0-rc8.2: User Guide"
+  authors:
+    - family-names: Vilaplana
+      given-names: Cristina
+    - family-names: Bechini
+      given-names: Jordi
+    - family-names: Cuadras
+      given-names: Patrícia
+  year: 2026
+  publisher:
+    name: Zenodo
+  doi: 10.5281/zenodo.24872693
