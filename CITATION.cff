@@ -5,7 +5,7 @@ message: >-
   calculator version used.
 title: RUTI-TB Evolution Score (RTBES) Calculator
 type: software
-version: 1.0.0-rc8.2
+version: 1.0.0
 authors:
   - family-names: Vilaplana
     given-names: Cristina
@@ -17,7 +17,7 @@ repository-code: https://github.com/Experimental-TB-Unit/rtbes-calculator
 url: https://experimental-tb-unit.github.io/rtbes-calculator/
 preferred-citation:
   type: generic
-  title: "RTBES Calculator (RUTI-TB Evolution Score Calculator), v1.0.0-rc8.2: User Guide"
+  title: "RTBES Calculator (RUTI-TB Evolution Score Calculator), v1.0.0: User Guide"
   authors:
     - family-names: Vilaplana
       given-names: Cristina

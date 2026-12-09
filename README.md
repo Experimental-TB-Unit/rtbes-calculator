@@ -6,6 +6,8 @@ two separate results: an activity score and a chronic findings score.
 
 ## Use the calculator
 
+Current version: **1.0.0**.
+
 Open the published GitHub Pages site in a current browser. No account is
 required. Calculations occur locally in the browser and no observations are
 sent to a server by the calculator.
@@ -15,7 +17,7 @@ birth, images or free-text patient information. Press **Save case on this
 device** to reopen a case in the same browser for later follow-up. Download a
 JSON backup to move or protect the case outside that browser.
 
-This release candidate is intended for research, education and independent
+This calculator is intended for research, education and independent
 evaluation. It does not interpret radiographs or provide diagnostic or
 treatment recommendations.
 
@@ -40,7 +42,8 @@ from IGTP. See [`TERMS_OF_USE.md`](TERMS_OF_USE.md).
 
 ## Technical verification
 
-Version 1.0.0-rc8.2 passes 39 deterministic scoring and file-transfer tests plus
+The 1.0.0 release changes version labels and citation text, not scoring rules.
+The 1.0.0-rc8.2 baseline passed 39 deterministic scoring and file-transfer tests plus
 14 clinician-facing interface contract tests. The
 static build is responsive and contains no image upload, telemetry or central
 patient database. See [`VERIFICATION.md`](VERIFICATION.md) for the exact scope

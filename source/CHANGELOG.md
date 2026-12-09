@@ -1,3 +1,8 @@
+# Changes in 1.0.0
+
+- Synchronise the web, offline app and citation with the 1.0.0 user guide.
+- No scoring-rule, data-format or browser-storage changes.
+
 # Changes in 1.0.0 release candidate 8.2
 
 - Shows a clear notice when saved cases exist, while keeping the deliberate

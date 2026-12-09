@@ -54,7 +54,7 @@ const docs = [
 // The controlled SOP is internal and is deliberately excluded from the public package.
 const releaseDocs = [];
 // Python stdlib creates only the compiled ZIP artifact, not source edits.
-const program = `import sys,json,zipfile,hashlib\nfrom pathlib import Path\na=json.loads(sys.stdin.read())\nout=Path(a['dest'])/'RTBES-web-v1.0.0-rc8.2.zip'\nwith zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:\n z.write('dist-offline/RTBES.html','RTBES.html')\n for f in a['docs']: z.write(f,f)\n for f in a['files']: z.write(f,'source/'+f)\n for f in a['docs']: z.write(f,'source/'+f)\n z.write('README_REVIEW.md','source/README.md')\n for p in Path('dist-web').rglob('*'):\n  if p.is_file(): z.write(p,'web/'+str(p.relative_to('dist-web')))\nwith zipfile.ZipFile(out) as z: assert z.testzip() is None\nprint(str(out))\nprint('SHA256',hashlib.sha256(out.read_bytes()).hexdigest())\n`;
+const program = `import sys,json,zipfile,hashlib\nfrom pathlib import Path\na=json.loads(sys.stdin.read())\nout=Path(a['dest'])/'RTBES-web-v1.0.0.zip'\nwith zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:\n z.write('dist-offline/RTBES.html','RTBES.html')\n for f in a['docs']: z.write(f,f)\n for f in a['files']: z.write(f,'source/'+f)\n for f in a['docs']: z.write(f,'source/'+f)\n z.write('README_REVIEW.md','source/README.md')\n for p in Path('dist-web').rglob('*'):\n  if p.is_file(): z.write(p,'web/'+str(p.relative_to('dist-web')))\nwith zipfile.ZipFile(out) as z: assert z.testzip() is None\nprint(str(out))\nprint('SHA256',hashlib.sha256(out.read_bytes()).hexdigest())\n`;
 console.log(
   execFileSync(process.env.CODEX_PRIMARY_RUNTIME_PYTHON || "python3", ["-c", program], {
     input: JSON.stringify({ dest, files, docs, releaseDocs }),

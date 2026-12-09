@@ -739,7 +739,7 @@ export default function App() {
       </nav>
       <main className="max-w-7xl mx-auto p-4 sm:p-8">
         <p className="text-sm text-amber-900 mb-4">
-          Release candidate for research, education and independent evaluation.
+          For research, education and independent evaluation.
           The calculator does not interpret a radiograph or provide diagnostic
           or treatment recommendations.
         </p>
@@ -789,9 +789,9 @@ export default function App() {
           <details className="text-sm mt-4">
             <summary className="font-bold cursor-pointer">How to cite</summary>
             <p className="mt-2"><strong>Suggested wording for the Methods section</strong></p>
-            <p>Chest radiographic findings were scored using the RUTI-TB Evolution Score (RTBES) Calculator (version 1.0.0-rc8.2), available at <a className="underline" href="https://experimental-tb-unit.github.io/rtbes-calculator/">https://experimental-tb-unit.github.io/rtbes-calculator/</a>, following the calculator user guide (<a className="underline" href="https://doi.org/10.5281/zenodo.24872693">https://doi.org/10.5281/zenodo.24872693</a>).</p>
+            <p>Chest radiographic findings were scored using the RUTI-TB Evolution Score (RTBES) Calculator (version 1.0.0), available at <a className="underline" href="https://experimental-tb-unit.github.io/rtbes-calculator/">https://experimental-tb-unit.github.io/rtbes-calculator/</a>, following the calculator user guide (<a className="underline" href="https://doi.org/10.5281/zenodo.24872693">https://doi.org/10.5281/zenodo.24872693</a>).</p>
             <p className="mt-2"><strong>Reference for the bibliography</strong></p>
-            <p>Vilaplana C, Bechini J, Cuadras P. <em>RTBES Calculator (RUTI-TB Evolution Score Calculator), v1.0.0-rc8.2: User Guide</em>. Zenodo; 2026. <a className="underline" href="https://doi.org/10.5281/zenodo.24872693">https://doi.org/10.5281/zenodo.24872693</a></p>
+            <p>Vilaplana C, Bechini J, Cuadras P. <em>RTBES Calculator (RUTI-TB Evolution Score Calculator), v1.0.0: User Guide</em>. Zenodo; 2026. <a className="underline" href="https://doi.org/10.5281/zenodo.24872693">https://doi.org/10.5281/zenodo.24872693</a></p>
           </details>
         </section>
         <section className="bg-white border border-slate-200 rounded-xl p-5 mb-5">

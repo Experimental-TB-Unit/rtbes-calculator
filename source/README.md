@@ -1,6 +1,6 @@
-# RTBES calculator release candidate
+# RTBES Calculator
 
-Version 1.0.0-rc8.2. Read START_HERE_CA.md for the clinician workflow.
+Version 1.0.0. Read START_HERE_CA.md for the clinician workflow.
 
 This distribution contains a runnable offline HTML and a source folder.
 Its lung diagram component and the indigo/teal activity–chronicity visual
@@ -89,10 +89,8 @@ security review and any future research repository require separate design.
 
 ## Publication checkpoint
 
-IGTP is the institutional owner. The definitive software licence still requires
-institutional confirmation, so no open-source licence is asserted by this
-release candidate. The current access and commercial-use notice is recorded in
-TERMS_OF_USE.md. The paper's licence is separate. No supplied
+IGTP is the institutional owner. The access and commercial-use terms are
+recorded in TERMS_OF_USE.md. The Zenodo guide's licence is separate. No supplied
 paper/SOP figure, table, patient record or unpublished source document is
 included in this package. The controlled SOP is internal and deliberately not
 distributed with the web package. See SCORING_SPEC.md, VERIFICATION.md and
